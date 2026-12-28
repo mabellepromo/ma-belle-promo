@@ -27,7 +27,13 @@ const SERVER_ERRORS = {
   revoked: "Ce lien est révoqué : régénère-le d'abord.",
   invalid_settings: "Valeurs de réglage invalides.",
   invalid_first_name: "Prénom invalide (1 à 80 caractères).",
+  survey_not_open: "Envoi possible seulement pendant l'ouverture de la consultation.",
+  not_invited: "Ce membre n'a pas encore reçu d'invitation : marque d'abord l'invitation.",
+  already_responded: "Ce membre a déjà répondu : pas de relance.",
+  already_today: "Déjà contacté aujourd'hui : une seule relance par jour.",
 };
+
+const CHANNEL_LABELS = { email: "e-mail", whatsapp: "WhatsApp" };
 
 // Appel RPC avec message d'erreur lisible
 async function callRpc(name, args = {}) {
@@ -327,9 +333,13 @@ function TrackingTab({ survey, rows, isAdmin, onChanged, session, phones }) {
                       </button>
                     )}
                   </td>
-                  <td className="px-3 py-2 text-muted-foreground">{r.sent_at ? fmtDateTime(r.sent_at) : "—"}</td>
                   <td className="px-3 py-2 text-muted-foreground">
-                    {r.reminder_count ? `${r.reminder_count} (dernière ${fmtDateTime(r.last_reminded_at)})` : "—"}
+                    {r.sent_at ? `${fmtDateTime(r.sent_at)} · ${CHANNEL_LABELS[r.sent_channel] || "e-mail"}` : "—"}
+                  </td>
+                  <td className="px-3 py-2 text-muted-foreground">
+                    {r.reminder_count
+                      ? `${r.reminder_count} (dernière ${fmtDateTime(r.last_reminded_at)} · ${CHANNEL_LABELS[r.last_reminder_channel] || "e-mail"})`
+                      : "—"}
                   </td>
                   <td className="px-3 py-2">
                     {r.responded
@@ -440,7 +450,21 @@ function TrackingTab({ survey, rows, isAdmin, onChanged, session, phones }) {
                 onClick={() => window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(waText)}`, "_blank", "noopener,noreferrer")}>
                 Ouvrir WhatsApp
               </Btn>
+              <Btn icon={Check} disabled={!isOpen || busy}
+                title="À cliquer une fois le message envoyé dans WhatsApp"
+                onClick={async () => {
+                  const out = await run(
+                    () => callRpc("survey_admin_mark_sent", { p_invitation_id: wa.row.invitation_id, p_kind: wa.kind }),
+                    (o) => (o.already ? "Déjà marqué comme invité" : wa.kind === "reminder" ? "Relance WhatsApp notée" : "Invitation WhatsApp notée"),
+                  );
+                  if (out) setWa(null);
+                }}>
+                Marquer comme envoyé
+              </Btn>
             </div>
+            <p className="text-[11px] text-muted-foreground text-right">
+              Après l'envoi dans WhatsApp, clique « Marquer comme envoyé » pour tenir le suivi à jour.
+            </p>
           </div>
         </Modal>
       )}
