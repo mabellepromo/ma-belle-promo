@@ -13,6 +13,7 @@ const PUBLIC_PATHS = [
   "/webinaires/desinscrire/",
   "/sondage/",
   "/retrouvailles2026",
+  "/consultation",
 ];
 function isPublicPath(pathname) {
   return PUBLIC_PATHS.some(p => pathname === p || pathname.startsWith(p));

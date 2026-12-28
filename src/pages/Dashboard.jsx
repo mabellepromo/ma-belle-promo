@@ -35,6 +35,7 @@ const AccesSection           = lazy(() => import("./dashboard/AccesSection.jsx")
 const CotisationsSection     = lazy(() => import("./dashboard/CotisationsSection.jsx"));
 const RapportAnnuel          = lazy(() => import("./dashboard/RapportAnnuel.jsx"));
 const SondagesSection        = lazy(() => import("./dashboard/SondagesSection"));
+const SurveyAgeSection       = lazy(() => import("./dashboard/SurveyAgeSection.jsx"));
 const TresorerieSection      = lazy(() => import("./dashboard/TresorerieSection"));
 const VueComptableSection    = lazy(() => import("./dashboard/VueComptableSection.jsx"));
 const AssembleesSection      = lazy(() => import("./dashboard/AssembleesSection"));
@@ -116,6 +117,7 @@ const SECTION_COMPONENTS = {
   galeries:           GaleriesSection,
   ressources:         RessourcesSection,
   sondages:           SondagesSection,
+  "consultation-age": SurveyAgeSection,
   cotisations:        CotisationsSection,
   rapport:            RapportAnnuel,
   acces:              AccesSection,
@@ -677,6 +679,7 @@ export default function Dashboard() {
         { key: "programmes",  label: "Programmes",  icon: Tag },
         { key: "communiques", label: "Communiqués", icon: Mail },
         { key: "sondages",    label: "Sondages",    icon: Vote },
+        { key: "consultation-age", label: "Consultation AGE 2027", icon: ClipboardList },
         { key: "opportunites", label: "Opportunités", icon: Briefcase },
       ],
     },
