@@ -181,7 +181,8 @@ const AuthenticatedApp = () => {
     <>
     <PageTitleUpdater />
     <SmoothScroll />
-    <ScrollToTop />
+    {/* Bouton « remonter » masqué sur la consultation : il recouvrait le récapitulatif sur mobile */}
+    {location.pathname !== '/consultation' && <ScrollToTop />}
     <CartSidebar />
     <CheckoutModal />
     {!hideNav && <Navbar />}
