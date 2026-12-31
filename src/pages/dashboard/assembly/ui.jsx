@@ -5,6 +5,22 @@ import { supabase } from "../../../lib/supabase";
 // Messages lisibles pour les erreurs levées par la base
 const SERVER_ERRORS = {
   forbidden: "Action réservée aux administrateurs.",
+  // lot 4 — vote en ligne (placés en tête : certains contiennent un code plus court)
+  paper_totals_missing: "Saisis d'abord les totaux des bulletins papier : leur nombre doit égaler celui des voix notées « papier ».",
+  paper_totals_exceed: "Plus de bulletins papier que de voix notées « a voté sur papier ».",
+  electronic_totals_automatic: "Vote électronique : les totaux sont calculés par la base, pas de saisie.",
+  electronic_needs_live: "Un vote électronique s'ouvre en direct, pas en saisie après coup.",
+  electorate_mismatch: "La liste des voix ne correspond pas au décompte : vérifie l'émargement et les procurations.",
+  ballot_mismatch: "Le nombre de bulletins ne correspond pas aux votants : annule ce vote et revote.",
+  voice_not_in_electorate: "Cette voix n'est pas appelée à ce vote (arrivée après l'ouverture ?).",
+  holder_not_present: "Le membre qui porte cette voix n'est plus pointé présent.",
+  already_cast: "Cette voix a déjà voté.",
+  choice_required: "Choisis Pour, Contre ou Abstention.",
+  secret_choice_forbidden: "Vote secret : le scrutateur ne note que « a voté sur papier », jamais le choix.",
+  not_secret_electronic: "Les bulletins papier ne se saisissent ainsi que pour un vote électronique secret.",
+  not_electronic: "Ce vote n'est pas électronique.",
+  invalid_cast: "Vote refusé par la base (mode incompatible).",
+  invalid_vote_mode: "Mode de vote invalide.",
   // lot 3 (placés avant « duplicate », plus général)
   assembly_session_roles_one_chair: "Il y a déjà un·e président·e de séance : retire-le·la d'abord.",
   assembly_session_roles_unique_person: "Cette personne a déjà ce rôle.",
@@ -55,8 +71,8 @@ const SERVER_ERRORS = {
   category_missing: "La catégorie de la résolution manque : la majorité ne peut pas être calculée.",
   majority_undefined: "Les règles ne définissent pas la majorité de cette catégorie.",
   mode_required: "Choisis le mode de vote.",
-  electronic_not_available: "Le vote électronique arrive au lot 4 : vote à main levée ou sur papier.",
-  secret_vote_required: "Cette résolution se vote à bulletin secret : pas de main levée.",
+  electronic_not_available: "Le vote électronique n'est pas disponible.",
+  secret_vote_required: "Cette résolution se vote à bulletin secret (papier ou électronique secret).",
   vote_already_open: "Un autre vote est déjà ouvert : clos-le d'abord.",
   already_voted: "Cette résolution a déjà été votée. Pour revoter, un admin annule d'abord le résultat.",
   vote_not_open: "Ce vote n'est plus ouvert.",

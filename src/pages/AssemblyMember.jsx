@@ -5,6 +5,8 @@
 //   • Le membre lit l'ordre du jour et les documents, indique s'il vient sur
 //     place ou en ligne, ou qu'il ne peut pas participer (→ procuration), et
 //     peut poser une question écrite au Bureau.
+//   • Pendant la séance (lot 4) : s'il est pointé présent, il vote ici, une
+//     fois pour sa voix et une fois pour chaque procuration qu'il porte.
 // Toutes les règles (statut, délais, limites) sont revérifiées par la base.
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -13,10 +15,11 @@ import { supabase } from "@/lib/supabase";
 import {
   PROXY_COLORS as C, PROXY_CONTACT_EMAIL, PROXY_FONT_TEXT, PROXY_FONT_TITLE, assemblyLong, isWellFormedToken,
 } from "@/lib/proxy";
-import { RESPONSE_LABELS, memberErrorMessage, whenLine } from "@/lib/assemblyConvene";
+import { MEMBER_VOTE_CHOICES, RESPONSE_LABELS, memberErrorMessage, whenLine } from "@/lib/assemblyConvene";
 import { markdownToHtml } from "@/lib/assembly";
 
 const NETWORK_ERROR = "Action impossible pour l'instant. Vérifie ta connexion puis réessaie : ta saisie est conservée.";
+const VOTE_POLL_MS = 5000;
 const BORDER = "#d8d2c4";
 
 function readTokenFromHash() {
@@ -111,6 +114,171 @@ function ChoiceButton({ selected, disabled, onClick, children, hint }) {
       <span className="block text-base font-bold">{selected ? "✓ " : ""}{children}</span>
       {hint && <span className="block text-sm mt-0.5" style={{ opacity: 0.85 }}>{hint}</span>}
     </button>
+  );
+}
+
+// ── Vote en séance (lot 4) ──────────────────────────────────────────────────
+
+// Une voix : la sienne ou celle d'un mandant. Choix puis confirmation (définitif).
+function VoiceCard({ voice, secret, disabled, onVote }) {
+  const [pending, setPending] = useState(null);
+  const label = voice.is_proxy ? `Voix de ${voice.name || "[À compléter]"} (procuration)` : "Ta voix";
+  const choiceLabel = (c) => MEMBER_VOTE_CHOICES.find(([k]) => k === c)?.[1] || c;
+
+  return (
+    <div className="rounded-2xl border-2 bg-white px-4 py-4 mb-3" style={{ borderColor: voice.voted ? C.green : BORDER }}>
+      <p className="font-bold mb-2">{label}</p>
+      {voice.voted ? (
+        <p style={{ color: C.green }}>
+          ✓ Vote enregistré
+          {voice.choice ? ` : ${choiceLabel(voice.choice)}` : ""}
+          {voice.channel === "paper" ? " (bulletin papier)" : ""}
+          {voice.channel === "assisted" ? " (saisi par le scrutateur)" : ""}
+        </p>
+      ) : pending ? (
+        <div>
+          <p className="mb-3">
+            Tu votes <strong>{choiceLabel(pending)}</strong> pour {voice.is_proxy ? `la voix de ${voice.name}` : "ta voix"}.
+            Ce choix est définitif{secret ? " et personne ne pourra le voir" : ""}.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setPending(null)} disabled={disabled}
+              className="min-h-[52px] rounded-xl border-2 font-bold focus:outline-none focus-visible:ring-4"
+              style={{ borderColor: BORDER, color: C.ink, "--tw-ring-color": C.ink }}>
+              Changer
+            </button>
+            <button type="button" disabled={disabled}
+              onClick={async () => { if (await onVote(voice, pending)) setPending(null); }}
+              className="min-h-[52px] rounded-xl font-bold text-white disabled:opacity-60 focus:outline-none focus-visible:ring-4"
+              style={{ background: C.green, "--tw-ring-color": C.ink }}>
+              Confirmer
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label={label}>
+          {MEMBER_VOTE_CHOICES.map(([key, text]) => (
+            <button key={key} type="button" onClick={() => setPending(key)} disabled={disabled}
+              className="min-h-[52px] rounded-xl border-2 font-bold disabled:opacity-60 focus:outline-none focus-visible:ring-4"
+              style={{ borderColor: C.green, color: C.ink, "--tw-ring-color": C.ink }}>
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Section de vote : se met à jour toute seule pendant la séance. Lire n'écrit rien.
+function VoteSection({ token }) {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  const load = useCallback(async () => {
+    const { data: d, error: e } = await supabase.rpc("get_assembly_vote", { p_token: token });
+    if (e) { setError(NETWORK_ERROR); return; }
+    setError(null);
+    setData(d);
+  }, [token]);
+
+  useEffect(() => { load(); }, [load]);
+  const live = data?.ok && data.session_status === "open";
+  useEffect(() => {
+    if (!live) return undefined;
+    const id = setInterval(() => { if (document.visibilityState === "visible") load(); }, VOTE_POLL_MS);
+    return () => clearInterval(id);
+  }, [live, load]);
+
+  async function vote(voice, choice) {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const { data: d, error: e } = await supabase.rpc("submit_assembly_vote", {
+        p_token: token, p_vote_id: data.vote.id, p_voice_id: voice.voice_id, p_choice: choice,
+      });
+      if (e) throw new Error("network");
+      if (!d?.ok) {
+        setMessage({ tone: d?.code === "ALREADY_VOTED" ? "info" : "error", text: memberErrorMessage(d?.code) });
+      } else {
+        setMessage({ tone: "info", text: "Ton vote est enregistré." });
+      }
+      await load();
+      return true;
+    } catch {
+      setMessage({ tone: "error", text: NETWORK_ERROR });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!data?.ok) {
+    return error ? <Notice tone="error" role="alert">{error}</Notice> : null;
+  }
+  const v = data.vote;
+  const results = data.results || [];
+
+  return (
+    <section aria-labelledby="vote-title" className="mb-6">
+      {live && (
+        <>
+          <SectionTitle><span id="vote-title">Vote en séance</span></SectionTitle>
+          {error && <Notice tone="error" role="alert">{error}</Notice>}
+          <div aria-live="polite">
+            {message && <Notice tone={message.tone} role={message.tone === "error" ? "alert" : undefined}>{message.text}</Notice>}
+          </div>
+          {!data.present && (
+            <Notice tone="warning">
+              Pour voter ici, tu dois être pointé présent par le secrétaire de séance (à l'accueil, ou à l'appel si tu
+              participes en ligne). Cette page se met à jour toute seule.
+            </Notice>
+          )}
+          {data.present && !v && (
+            <Notice>Aucun vote en ligne n'est ouvert pour l'instant. Cette page se met à jour toute seule.</Notice>
+          )}
+          {v && (
+            <div className="rounded-2xl px-4 py-4 mb-4" style={{ background: "#ffffff", border: `2px solid ${C.amber}` }}>
+              <p className="text-sm font-medium" style={{ color: C.green }}>
+                Vote en cours{v.secret ? " · vote secret : personne ne peut voir ton choix" : " · vote public"}
+              </p>
+              <p className="text-lg font-bold mt-1">Résolution n° {v.numero} — {v.libelle}</p>
+              {v.text_exact && (
+                <details className="mt-2" open>
+                  <summary className="cursor-pointer font-medium">Texte exact mis au vote</summary>
+                  <p className="whitespace-pre-wrap mt-1 leading-relaxed">{v.text_exact}</p>
+                </details>
+              )}
+            </div>
+          )}
+          {v && v.box_closed && <Notice tone="warning">L'urne est fermée : le résultat va être proclamé.</Notice>}
+          {v && !v.box_closed && data.present && v.voices.length === 0 && (
+            <Notice tone="warning">Ce vote a été ouvert avant ton pointage : tu ne votes pas sur cette résolution.</Notice>
+          )}
+          {v && !v.box_closed && v.voices.map((voice) => (
+            <VoiceCard key={voice.voice_id} voice={voice} secret={v.secret} disabled={busy || !data.present} onVote={vote} />
+          ))}
+        </>
+      )}
+      {results.length > 0 && (
+        <>
+          <SectionTitle>Résultats des votes</SectionTitle>
+          <ul className="space-y-2">
+            {results.map((r) => (
+              <li key={r.numero} className="rounded-xl bg-white border px-4 py-3" style={{ borderColor: BORDER }}>
+                <p className="font-bold">
+                  Résolution n° {r.numero} — {r.adopted ? "adoptée" : "rejetée"}
+                </p>
+                <p className="text-sm mt-0.5">{r.libelle}</p>
+                {r.explanation && <p className="text-sm mt-1" style={{ color: C.green }}>{r.explanation}</p>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -238,6 +406,8 @@ export default function AssemblyMember() {
       <div aria-live="polite" className="mt-5">
         {message && <Notice tone={message.tone} role={message.tone === "error" ? "alert" : undefined}>{message.text}</Notice>}
       </div>
+
+      {state === "CLOSED" && <VoteSection token={token} />}
 
       {state === "NOT_CONVENED" && (
         <Notice tone="warning">
