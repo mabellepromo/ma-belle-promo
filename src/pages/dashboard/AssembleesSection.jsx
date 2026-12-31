@@ -4,10 +4,11 @@ import { supabase } from "@/lib/supabase";
 import {
   Plus, Trash2, X, Loader2, Check,
   Users, FileText, Vote, Calendar, MapPin,
-  ShieldCheck, PenLine,
+  ShieldCheck, PenLine, ClipboardList,
 } from "lucide-react";
 import { inp, Field } from "./shared";
 import { useConfirm } from "@/hooks/useConfirm";
+import AssemblyWorkspace from "./assembly/AssemblyWorkspace";
 
 const STATUT_STYLES = {
   planifiee: "bg-blue-500/15 text-blue-400",
@@ -395,6 +396,8 @@ export default function AssembleesSection() {
   const [selectedId, setSelectedId] = useState(null);
   const [detailTab,  setDetailTab]  = useState("presences");
   const [newOdj,     setNewOdj]     = useState("");
+  // Espace de préparation (module Assemblées, 5 phases) ouvert pour cette assemblée
+  const [workspaceId, setWorkspaceId] = useState(null);
   const { confirm, ConfirmEl } = useConfirm();
 
   async function load() {
@@ -447,6 +450,10 @@ export default function AssembleesSection() {
   }
   function removeOdj(i) {
     setForm(p => ({ ...p, ordre_du_jour: (p.ordre_du_jour || []).filter((_, j) => j !== i) }));
+  }
+
+  if (workspaceId) {
+    return <AssemblyWorkspace assemblyId={workspaceId} onBack={() => { setWorkspaceId(null); load(); }} />;
   }
 
   return (
@@ -606,6 +613,11 @@ export default function AssembleesSection() {
                       </div>
                     )}
                   </div>
+                  <div className="flex flex-col items-end gap-2">
+                  <button type="button" onClick={() => setWorkspaceId(selected.id)}
+                    className="flex items-center gap-1.5 px-3 h-8 rounded-lg bg-primary text-primary-foreground text-xs font-semibold hover:bg-primary/90">
+                    <ClipboardList className="w-3.5 h-3.5" /> Préparer et conduire l'assemblée
+                  </button>
                   <select className="text-xs border border-border rounded-lg px-2 py-1 bg-card text-foreground focus:outline-none"
                     value={selected.statut}
                     onChange={e => updateStatut(selected.id, e.target.value)}>
@@ -613,6 +625,7 @@ export default function AssembleesSection() {
                     <option value="tenue">Tenue</option>
                     <option value="annulee">Annulée</option>
                   </select>
+                  </div>
                 </div>
               </div>
 
