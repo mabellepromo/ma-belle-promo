@@ -343,7 +343,12 @@ function TrackingTab({ assembly, rows, isAdmin, onChanged, session, phones }) {
             title={!assembly.eligibility_validated_at ? "Valide d'abord la liste des membres à jour" : undefined}>
             Générer les liens ({withoutLink.length})
           </Btn>
-          <Btn icon={TestTube} onClick={() => { setTestInvitation(withLink[0]?.invitation.id || ""); setTestOpen(true); }}
+          <Btn icon={TestTube} onClick={() => {
+              setTestInvitation(withLink[0]?.invitation.id || "");
+              // Sans lien généré, le modèle « Invitation » est impossible : on part sur la confirmation
+              setTestKind(withLink.length > 0 ? "invite" : "grantor_created");
+              setTestOpen(true);
+            }}
             disabled={busy}>
             E-mail de test
           </Btn>
@@ -488,7 +493,13 @@ function TrackingTab({ assembly, rows, isAdmin, onChanged, session, phones }) {
           <div className="grid gap-3 mb-4">
             <LabeledField label="Modèle">
               <select className={inp} value={testKind} onChange={(e) => setTestKind(e.target.value)}>
-                {TEST_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+                {TEST_KINDS.map((k) => (
+                  <option key={k.value} value={k.value} disabled={k.value === "invite" && withLink.length === 0}>
+                    {k.value === "invite" && withLink.length === 0
+                      ? `${k.label} — génère d'abord les liens`
+                      : k.label}
+                  </option>
+                ))}
               </select>
             </LabeledField>
             {testKind === "invite" && (
