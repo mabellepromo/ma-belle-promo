@@ -104,6 +104,8 @@ export const SET_STATUS_MESSAGES = {
   RULES_NOT_VALIDATED: "Les règles doivent d'abord être validées par un admin.",
   RULES_INCOMPLETE: "Les règles sont incomplètes : la séance ne peut pas s'ouvrir.",
   CONVOCATION_TOO_LATE: "Convocation à moins de 15 jours : un motif de dérogation est obligatoire.",
+  USE_SESSION_OPEN: "La séance s'ouvre depuis l'onglet « Tenir » : le quorum y est vérifié.",
+  USE_SESSION_CLOSE: "La séance se clôt depuis l'onglet « Tenir » (aucun vote ne doit rester ouvert).",
 };
 
 // ── Dates ──────────────────────────────────────────────────────────────────
