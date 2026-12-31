@@ -36,6 +36,7 @@ const CotisationsSection     = lazy(() => import("./dashboard/CotisationsSection
 const RapportAnnuel          = lazy(() => import("./dashboard/RapportAnnuel.jsx"));
 const SondagesSection        = lazy(() => import("./dashboard/SondagesSection"));
 const SurveyAgeSection       = lazy(() => import("./dashboard/SurveyAgeSection.jsx"));
+const ProxiesSection         = lazy(() => import("./dashboard/ProxiesSection.jsx"));
 const TresorerieSection      = lazy(() => import("./dashboard/TresorerieSection"));
 const VueComptableSection    = lazy(() => import("./dashboard/VueComptableSection.jsx"));
 const AssembleesSection      = lazy(() => import("./dashboard/AssembleesSection"));
@@ -118,6 +119,7 @@ const SECTION_COMPONENTS = {
   ressources:         RessourcesSection,
   sondages:           SondagesSection,
   "consultation-age": SurveyAgeSection,
+  procurations:       ProxiesSection,
   cotisations:        CotisationsSection,
   rapport:            RapportAnnuel,
   acces:              AccesSection,
@@ -700,6 +702,7 @@ export default function Dashboard() {
         { key: "conventions", label: "Conventions",  icon: Handshake },
         { key: "signatures",  label: "Signatures",   icon: PenTool },
         { key: "assemblees",    label: "Assemblées",     icon: Building2 },
+        { key: "procurations",  label: "Procurations",   icon: Scale },
         { key: "elections",     label: "Élections",      icon: Vote },
         { key: "mandats",       label: "Mandats",        icon: Shield },
         { key: "registre",      label: "Registre légal", icon: BookOpen },

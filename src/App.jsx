@@ -111,6 +111,7 @@ const PaiementRetour     = lazy(() => import('./pages/PaiementRetour'));
 const Verifier           = lazy(() => import('./pages/Verifier'));
 const Sondage            = lazy(() => import('./pages/Sondage'));
 const SurveyAge          = lazy(() => import('./pages/SurveyAge'));
+const Proxy              = lazy(() => import('./pages/Proxy'));
 const Boutique           = lazy(() => import('./pages/Boutique'));
 const Checkin            = lazy(() => import('./pages/Checkin'));
 const Webinaires         = lazy(() => import('./pages/Webinaires'));
@@ -173,6 +174,7 @@ const AuthenticatedApp = () => {
     || location.pathname === '/verifier'
     || location.pathname.startsWith('/sondage/')
     || location.pathname === '/consultation'
+    || location.pathname === '/procuration'
     || location.pathname.startsWith('/checkin/')
     || location.pathname.startsWith('/webinaires/desinscrire/')
     || location.pathname === '/activites/webinaires';
@@ -182,7 +184,7 @@ const AuthenticatedApp = () => {
     <PageTitleUpdater />
     <SmoothScroll />
     {/* Bouton « remonter » masqué sur la consultation : il recouvrait le récapitulatif sur mobile */}
-    {location.pathname !== '/consultation' && <ScrollToTop />}
+    {location.pathname !== '/consultation' && location.pathname !== '/procuration' && <ScrollToTop />}
     <CartSidebar />
     <CheckoutModal />
     {!hideNav && <Navbar />}
@@ -239,6 +241,7 @@ const AuthenticatedApp = () => {
       <Route path="/sondage/:id" element={<Sondage />} />
       {/* Consultation AGE 2027 : le token est dans le fragment (#), jamais dans le chemin */}
       <Route path="/consultation" element={<SurveyAge />} />
+      <Route path="/procuration" element={<Proxy />} />
       {/* Lien court d'inscription (doublon client de la redirection vercel.json,
           nécessaire quand le service worker PWA sert l'app depuis le cache) */}
       <Route path="/retrouvailles2026" element={<Navigate to="/sondage/73250433-5249-4b85-908a-5da9e79881b0" replace />} />
