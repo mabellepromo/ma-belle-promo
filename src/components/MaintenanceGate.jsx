@@ -15,6 +15,7 @@ const PUBLIC_PATHS = [
   "/retrouvailles2026",
   "/consultation",
   "/procuration",
+  "/assemblee",
 ];
 function isPublicPath(pathname) {
   return PUBLIC_PATHS.some(p => pathname === p || pathname.startsWith(p));

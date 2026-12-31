@@ -20,6 +20,10 @@ const SERVER_ERRORS = {
   "permission denied": "Action non autorisée pour ton rôle.",
   "check constraint": "Valeur refusée par la base (vérifie les dates, montants et adresses).",
   duplicate: "Ce titre existe déjà pour cette assemblée.",
+  not_convened: "L'assemblée doit d'abord être au statut « convoquée ».",
+  no_link: "Ce membre n'a pas de lien personnel actif (voir Procurations).",
+  invalid_kind: "Type d'envoi invalide.",
+  document_not_validated: "Seul un document validé peut être publié.",
 };
 
 export function readableError(error) {
