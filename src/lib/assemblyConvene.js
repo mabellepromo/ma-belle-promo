@@ -59,12 +59,14 @@ export function dateTimeShort(iso) {
 }
 
 // ── Messages WhatsApp (mêmes textes que les e-mails, en une ligne) ─────────
+// Types d'envoi de l'onglet « Convoquer » (le compte rendu part de « Restituer »)
 export const SEND_KINDS = ["convocation", "reminder", "last_reminder"];
 
 export const SEND_KIND_LABELS = {
   convocation: "Convocation",
   reminder: "Relance",
   last_reminder: "Dernier rappel",
+  report: "Compte rendu",
 };
 
 function whereText({ place, visio }) {
@@ -86,7 +88,8 @@ export function presidentFromMandates(mandates, members) {
 export function buildWhatsAppMessage(kind, ctx) {
   const ag = assemblyLong(ctx.type);
   const when = whenLine(ctx.startsAt);
-  const deadline = `${longDay(ctx.deadline)} à ${lomeTime(ctx.deadline)}`;
+  // Compte rendu : pas de date limite de procuration
+  const deadline = ctx.deadline ? `${longDay(ctx.deadline)} à ${lomeTime(ctx.deadline)}` : "";
   const page = buildMemberPageUrl(ctx.token);
   if (kind === "convocation") {
     const agenda = ctx.agenda.map((t, i) => `${i + 1}. ${t}`).join("\n");
@@ -100,6 +103,14 @@ export function buildWhatsAppMessage(kind, ctx) {
         `Si tu ne peux participer ni sur place ni en ligne, tu pourras y donner procuration à un autre membre avant le ${deadline}.`,
       "Ce lien est personnel : ne le transfère pas.",
       `${ctx.president?.name ?? "[À compléter]"}\n${ctx.president?.title ?? "Présidente"} de l'association Ma Belle Promo`,
+    ].join("\n\n");
+  }
+  if (kind === "report") {
+    return [
+      `Bonjour ${ctx.firstName}. Le compte rendu de l'${ag} du ${longDay(ctx.startsAt)} est disponible sur ta page personnelle : ${page}.`,
+      "Tu y trouveras les décisions prises, les résultats des votes et les prochaines étapes.",
+      "Ce lien est personnel : ne le transfère pas.",
+      "Le Bureau Exécutif",
     ].join("\n\n");
   }
   if (kind === "reminder") {

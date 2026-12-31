@@ -22,6 +22,12 @@
 //   6. plafond de 300 e-mails par jour (offre gratuite Brevo), partagé avec
 //      le module Procurations.
 //
+// Lot 5 : 4e type « report » (compte rendu aux membres). Il renvoie vers la
+// page personnelle, où le compte rendu validé est publié. Envoi réel permis
+// seulement séance close (closed, minutes_signed, archived) ET compte rendu
+// validé (ou signé) publié sur la page des membres ; mêmes garde-fous 1, 2,
+// 3 et 6 que ci-dessus.
+//
 // Confidentialité : le token n'est JAMAIS journalisé. email_logs reçoit une
 // synthèse dont le lien est remplacé par « [lien personnel masqué] ».
 // Les textes sont dupliqués dans src/lib/assemblyConvene.js : modifier les deux.
@@ -38,7 +44,7 @@ const PAUSE_MS = 150;
 const SENDER = { name: "Association Ma Belle Promo (MBP)", email: "contact@mabellepromo.org" };
 const MASKED_LINK = "[lien personnel masqué]";
 const SIGNATURE = "Le Bureau Exécutif";
-const KINDS = ["convocation", "reminder", "last_reminder"] as const;
+const KINDS = ["convocation", "reminder", "last_reminder", "report"] as const;
 type Kind = typeof KINDS[number];
 
 interface MailContext {
@@ -117,6 +123,7 @@ function buildSubject(kind: Kind, c: MailContext): string {
     case "convocation": return `Convocation : ${assemblyLong(c.type)} de MBP du ${day}`;
     case "reminder": return `Rappel : ${assemblyShort(c.type)} de MBP du ${day}, viendras-tu ?`;
     case "last_reminder": return `Dernier rappel : ${assemblyShort(c.type)} de MBP du ${day}`;
+    case "report": return `Compte rendu : ${assemblyLong(c.type)} de MBP du ${day}`;
   }
 }
 
@@ -151,6 +158,12 @@ function buildParagraphs(kind: Kind, c: MailContext): string[] {
         "Indique si tu viens sur place ou en ligne : %%PAGE%%.",
         `Si tu ne peux pas participer, donne ta procuration avant le ${deadline} : %%PROXY%%.`,
         "Ces liens sont personnels : ne les transfère pas.",
+      ];
+    case "report":
+      return [
+        `Bonjour ${c.firstName}. Le compte rendu de l'${ag} du ${frDate(c.startsAt)} est disponible sur ta page personnelle : %%PAGE%%.`,
+        "Tu y trouveras les décisions prises, les résultats des votes et les prochaines étapes.",
+        "Ce lien est personnel : ne le transfère pas.",
       ];
   }
 }
@@ -322,7 +335,7 @@ serve(async (req) => {
   // ════════ test : un seul e-mail, vers le compte admin connecté ════════
   if (body.mode === "test") {
     if (!user.email) return jsonResponse({ error: "Le compte admin n'a pas d'adresse e-mail" }, 400);
-    if (incomplete) return jsonResponse({ error: `Modèle incomplet : ${incomplete}` }, 409);
+    if (incomplete && kind !== "report") return jsonResponse({ error: `Modèle incomplet : ${incomplete}` }, 409);
 
     let firstName = "Prénom";
     let token: string | null = null;
@@ -353,16 +366,29 @@ serve(async (req) => {
     }
     const blocker = realSendBlocker();
     if (blocker) return jsonResponse({ error: blocker }, 403);
-    const { data: canAct } = await db.rpc("assembly_member_can_act", { p_assembly_id: body.assembly_id });
-    if (canAct !== "OK") {
-      const reasons: Record<string, string> = {
-        NOT_CONVENED: "L'assemblée doit d'abord passer au statut « convoquée » (ordre du jour figé).",
-        CLOSED: "L'assemblée a commencé ou est close : plus d'envoi possible.",
-        CANCELLED: "Cette assemblée est annulée.",
-      };
-      return jsonResponse({ error: reasons[canAct as string] ?? "Envoi impossible." }, 409);
+    if (kind === "report") {
+      // Compte rendu : séance close et compte rendu validé publié sur la page des membres
+      if (!["closed", "minutes_signed", "archived"].includes(meta.status as string)) {
+        return jsonResponse({ error: "La séance doit d'abord être close." }, 409);
+      }
+      const { count: shared } = await db.from("assembly_documents").select("id", { count: "exact", head: true })
+        .eq("assembly_id", body.assembly_id).eq("kind", "members_report").eq("shared_with_members", true)
+        .in("status", ["validated", "signed"]);
+      if (!shared) {
+        return jsonResponse({ error: "Publie d'abord le compte rendu validé sur la page des membres." }, 409);
+      }
+    } else {
+      const { data: canAct } = await db.rpc("assembly_member_can_act", { p_assembly_id: body.assembly_id });
+      if (canAct !== "OK") {
+        const reasons: Record<string, string> = {
+          NOT_CONVENED: "L'assemblée doit d'abord passer au statut « convoquée » (ordre du jour figé).",
+          CLOSED: "L'assemblée a commencé ou est close : plus d'envoi possible.",
+          CANCELLED: "Cette assemblée est annulée.",
+        };
+        return jsonResponse({ error: reasons[canAct as string] ?? "Envoi impossible." }, 409);
+      }
+      if (incomplete) return jsonResponse({ error: `Convocation incomplète : ${incomplete}` }, 409);
     }
-    if (incomplete) return jsonResponse({ error: `Convocation incomplète : ${incomplete}` }, 409);
     if (kind === "convocation" && !president) {
       return jsonResponse({ error: "Convocation incomplète : la Présidente n'est pas saisie dans le module Mandats (elle signe la convocation)." }, 409);
     }
@@ -380,7 +406,7 @@ serve(async (req) => {
 
     // Relances : uniquement les membres sans réponse et sans procuration donnée
     let excluded = new Set<string>();
-    if (kind !== "convocation") {
+    if (kind === "reminder" || kind === "last_reminder") {
       const [{ data: resp }, { data: prox }] = await Promise.all([
         db.from("assembly_responses").select("member_id").eq("assembly_id", body.assembly_id).in("member_id", ids),
         db.from("proxies").select("grantor_id").eq("assembly_id", body.assembly_id).eq("status", "active")

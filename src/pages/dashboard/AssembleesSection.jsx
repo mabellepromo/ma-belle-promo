@@ -272,9 +272,38 @@ function PVTab({ assemblee, onUpdate }) {
   const [signataire,   setSignataire]   = useState(assemblee.pv_signataire || "");
   const [showSignForm, setShowSignForm] = useState(false);
   const [saving,       setSaving]       = useState(false);
+  // Lot 5 : une assemblée avec un parcours rédige et signe son PV dans
+  // l'onglet « Rédiger » ; le PV signé y est recopié ici, en lecture seule.
+  const [hasParcours,  setHasParcours]  = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.from("assembly_meta").select("assembly_id").eq("assembly_id", assemblee.id).maybeSingle()
+      .then(({ data }) => { if (alive) setHasParcours(Boolean(data)); });
+    return () => { alive = false; };
+  }, [assemblee.id]);
 
   const cfg = PV_STATUT_CFG[pvStatut] || PV_STATUT_CFG.brouillon;
   const Icon = cfg.icon;
+
+  if (hasParcours === null) return <p className="text-sm text-muted-foreground">Chargement…</p>;
+  if (hasParcours) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3">
+          Cette assemblée a un parcours : le procès-verbal se rédige, se valide et se signe dans l'onglet
+          « Rédiger » du parcours (bouton « Préparer et conduire l'assemblée » de la fiche). Le PV signé est recopié ici, en lecture seule.
+        </p>
+        <p className="text-sm font-semibold">Statut PV : {cfg.label}
+          {pvStatut === "signe" && assemblee.pv_signataire && ` · signé par ${assemblee.pv_signataire}`}
+          {pvStatut === "signe" && assemblee.pv_signe_le && ` le ${new Date(assemblee.pv_signe_le).toLocaleDateString("fr-FR")}`}
+        </p>
+        {assemblee.pv_contenu
+          ? <pre className="text-sm whitespace-pre-wrap font-sans bg-muted/20 rounded-xl border border-border p-4">{assemblee.pv_contenu}</pre>
+          : <p className="text-sm text-muted-foreground">Pas encore de PV signé.</p>}
+      </div>
+    );
+  }
 
   async function save(extra = {}) {
     setSaving(true);
