@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
 import { VOTE_MODE_LABELS } from "../../../lib/assembly";
-import { elapsedSince, formatElapsed } from "../../../lib/assemblySession";
+import { elapsedSince, formatElapsed, participationLine } from "../../../lib/assemblySession";
 
 const POLL_MS = 4000;
 
@@ -93,6 +93,12 @@ export default function SessionScreen({ assemblyId, onClose }) {
               <p className="text-lg font-semibold">Vote en cours — {VOTE_MODE_LABELS[data.open_vote.mode]}</p>
               <p className="text-3xl font-bold">Résolution n° {data.open_vote.numero}{data.open_vote.libelle ? ` — ${data.open_vote.libelle}` : ""}</p>
               <p className="text-xl mt-1">{data.open_vote.voices_total} voix appelées à voter</p>
+              {/* Vote électronique : participation seulement, jamais le sens des votes */}
+              {data.open_vote.cast !== null && data.open_vote.cast !== undefined && (
+                <p className="text-2xl mt-1 font-semibold" aria-live="polite">
+                  {data.open_vote.box_closed ? "Urne fermée — " : ""}{participationLine(data.open_vote.cast, data.open_vote.voices_total)}
+                </p>
+              )}
             </section>
           )}
 

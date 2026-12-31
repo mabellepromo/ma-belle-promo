@@ -39,7 +39,7 @@ export const VOTE_MODE_LABELS = {
   show_of_hands: "Main levée",
   secret_paper: "Bulletin secret papier",
   electronic_public: "Électronique (public)",
-  electronic_secret: "Électronique secret (non disponible pour l'instant)",
+  electronic_secret: "Électronique secret",
 };
 
 export const DOC_KIND_LABELS = {

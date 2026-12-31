@@ -1,5 +1,5 @@
-// Module Assemblées — lot 3 « Tenir » : libellés, heures, file d'attente hors
-// ligne et PV de carence. Fonctions pures (sauf la file, qui lit et écrit le
+// Module Assemblées — lots 3 « Tenir » et 4 « Voter en ligne » : libellés,
+// heures, modes de vote, file d'attente hors ligne et PV de carence. Fonctions pures (sauf la file, qui lit et écrit le
 // stockage passé en paramètre). La base reste seule juge du quorum, des voix et
 // des résultats : l'écran ne fait qu'afficher ce qu'elle calcule.
 
@@ -22,7 +22,22 @@ export const PROXY_USAGE_LABELS = {
   pending: "mandataire non pointé",
 };
 
-export const SESSION_VOTE_MODES = ["show_of_hands", "secret_paper"];
+export const SESSION_VOTE_MODES = ["show_of_hands", "secret_paper", "electronic_public", "electronic_secret"];
+const SECRET_MODES = ["secret_paper", "electronic_secret"];
+
+// Choix d'un vote électronique
+export const VOTE_CHOICE_LABELS = {
+  for: "Pour",
+  against: "Contre",
+  abstention: "Abstention",
+};
+
+// Comment une voix a voté (vote électronique)
+export const CHANNEL_LABELS = {
+  electronic: "téléphone",
+  assisted: "saisi par le scrutateur",
+  paper: "bulletin papier",
+};
 
 export const VOTE_STATUS_LABELS = {
   open: "Vote ouvert",
@@ -91,16 +106,30 @@ export function activeVote(resolution) {
   return (resolution?.votes || []).find((v) => v.status === "open" || v.status === "closed") || null;
 }
 
-// Modes proposés à l'ouverture : un vote secret reste secret ; une résolution
-// prévue en électronique (lot 4) se vote sur papier ou à main levée.
+export function isElectronicMode(mode) {
+  return mode === "electronic_public" || mode === "electronic_secret";
+}
+
+export function isSecretMode(mode) {
+  return SECRET_MODES.includes(mode);
+}
+
+// Modes proposés à l'ouverture, le mode prévu en premier. Une résolution
+// secrète reste secrète (papier ou électronique secret) ; une résolution
+// publique peut se voter dans n'importe quel mode.
 export function allowedSessionModes(voteMode) {
-  if (voteMode === "secret_paper" || voteMode === "electronic_secret") return ["secret_paper"];
-  return SESSION_VOTE_MODES;
+  const pool = isSecretMode(voteMode) ? SECRET_MODES : SESSION_VOTE_MODES;
+  return pool.includes(voteMode) ? [voteMode, ...pool.filter((m) => m !== voteMode)] : pool;
 }
 
 export function defaultSessionMode(voteMode) {
-  if (voteMode === "show_of_hands" || voteMode === "electronic_public") return "show_of_hands";
-  return "secret_paper";
+  return SESSION_VOTE_MODES.includes(voteMode) ? voteMode : "show_of_hands";
+}
+
+// « 31 voix exprimées sur 47 » (participation d'un vote électronique)
+export function participationLine(cast, total) {
+  const c = Number(cast) || 0;
+  return `${c} voix exprimée${c > 1 ? "s" : ""} sur ${Number(total) || 0}`;
 }
 
 export function sumTotals(t) {

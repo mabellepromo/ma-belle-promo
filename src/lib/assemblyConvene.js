@@ -146,7 +146,18 @@ export const MEMBER_ERROR_MESSAGES = {
   QUESTION_TOO_SHORT: "Écris ta question (3 caractères minimum).",
   QUESTION_TOO_LONG: "Ta question est trop longue (2000 caractères maximum).",
   QUESTION_LIMIT: "Tu as atteint la limite de 5 questions.",
+  // lot 4 — vote en ligne
+  VOTE_NOT_OPEN: "Ce vote est clos : ton vote n'a pas pu être enregistré.",
+  NOT_PRESENT: "Tu n'es pas pointé présent : demande au secrétaire de séance de te pointer, puis réessaie.",
+  NOT_YOUR_VOICE: "Cette voix ne t'est pas confiée pour ce vote.",
+  ALREADY_VOTED: "Cette voix a déjà voté : ton vote est bien enregistré.",
 };
+
+export const MEMBER_VOTE_CHOICES = [
+  ["for", "Pour"],
+  ["against", "Contre"],
+  ["abstention", "Abstention"],
+];
 
 export function memberErrorMessage(code) {
   return MEMBER_ERROR_MESSAGES[code] || "Une erreur est survenue. Réessaie dans un instant.";
