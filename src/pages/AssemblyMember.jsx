@@ -383,6 +383,9 @@ export default function AssemblyMember() {
   const { assembly, state, response, my_proxy: myProxy } = page;
   const canAct = state === "OK";
   const choice = response?.choice || null;
+  // Lot 5 : après l'assemblée, le compte rendu publié par le Bureau passe en tête
+  const report = page.documents.find((d) => d.kind === "members_report") || null;
+  const otherDocs = page.documents.filter((d) => d !== report);
 
   return (
     <Shell>
@@ -416,10 +419,20 @@ export default function AssemblyMember() {
         </Notice>
       )}
       {state === "CANCELLED" && <Notice tone="error">Cette assemblée est annulée.</Notice>}
-      {state === "CLOSED" && <Notice tone="warning">L'assemblée a commencé : les réponses sont closes.</Notice>}
+      {state === "CLOSED" && !report && <Notice tone="warning">L'assemblée a commencé : les réponses sont closes.</Notice>}
+      {report && (
+        <>
+          <SectionTitle>Compte rendu de l'assemblée</SectionTitle>
+          {/* Contenu validé par le Bureau ; markdownToHtml échappe tout le HTML */}
+          <div className="rounded-xl border bg-white px-4 py-3 text-[0.95rem] leading-relaxed assembly-doc"
+            style={{ borderColor: BORDER }} dangerouslySetInnerHTML={{ __html: markdownToHtml(report.content) }} />
+        </>
+      )}
 
       {state !== "NOT_CONVENED" && (
         <>
+          {!report && (
+          <>
           <SectionTitle>Participeras-tu ?</SectionTitle>
           <ChoiceButton selected={choice === "onsite"} disabled={!canAct || busy} onClick={() => respond("onsite")}
             hint={assembly.place ? `À ${assembly.place}` : undefined}>
@@ -449,6 +462,8 @@ export default function AssemblyMember() {
               {myProxy ? "Voir ou changer ma procuration" : "Donner ma procuration"}
             </a>
           )}
+          </>
+          )}
 
           <SectionTitle>Ordre du jour</SectionTitle>
           {page.agenda.length === 0 ? (
@@ -469,10 +484,10 @@ export default function AssemblyMember() {
           )}
 
           <SectionTitle>Documents</SectionTitle>
-          {page.documents.length === 0 ? (
+          {otherDocs.length === 0 ? (
             <p className="leading-relaxed">Aucun document n'est encore publié.</p>
           ) : (
-            page.documents.map((doc) => (
+            otherDocs.map((doc) => (
               <details key={doc.id} className="rounded-xl border mb-3 bg-white" style={{ borderColor: BORDER }}>
                 <summary className="cursor-pointer px-4 py-3 font-bold">{doc.title}</summary>
                 {/* Contenu validé par le Bureau ; markdownToHtml échappe tout le HTML */}

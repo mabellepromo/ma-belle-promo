@@ -1,20 +1,23 @@
 // Documents de l'assemblée : brouillon prérempli depuis la base (avec la
 // source et la date d'extraction de chaque chiffre), versions en ajout seul,
 // validation par un admin (refusée s'il reste « [À compléter] »), puis figé.
+// Lot 5 : circuit brouillon → relecture → validé → signé (PV). Un PV signé
+// se corrige par une nouvelle version : l'ancienne reste visible.
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CheckCircle2, FilePlus2, History, Lock, Printer, RefreshCw, Save, Unlock } from "lucide-react";
+import { CheckCircle2, FilePlus2, History, Lock, PenLine, Printer, RefreshCw, Save, Send, Unlock } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
 import { openDoc } from "../../../lib/documentGenerators";
 import { inp } from "../shared.jsx";
 import {
-  DOC_KIND_LABELS, TO_COMPLETE, assemblySubtitle, buildDocumentDraft, countToComplete, markdownToHtml, printShell,
+  DOC_KIND_LABELS, DOC_STATUS_LABELS, PREPARE_DOC_KINDS, TO_COMPLETE, assemblySubtitle, buildDocumentDraft,
+  countToComplete, markdownToHtml, printShell, todayLome,
 } from "../../../lib/assembly";
 import { Btn, LabeledField, Modal, Panel, ReasonModal, callRpc, must } from "./ui.jsx";
 
 // Données lues pour préremplir les documents (lecture seule, staff)
-async function loadSourceData(assemblyId) {
+export async function loadSourceData(assemblyId) {
   const [events, articles, galleries, transactions, mandates, members, resolutions] = await Promise.all([
     supabase.from("evenements").select("titre, date, lieu, statut"),
     supabase.from("articles").select("id, statut"),
@@ -69,7 +72,7 @@ export function DocumentsPanel({ assembly, meta, rules, tasks, isAdmin }) {
       <div className="flex flex-wrap gap-2 items-end mb-4">
         <LabeledField label="Nouveau document">
           <select className={inp} value={kind} onChange={(e) => setKind(e.target.value)}>
-            {Object.entries(DOC_KIND_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            {PREPARE_DOC_KINDS.map((k) => <option key={k} value={k}>{DOC_KIND_LABELS[k]}</option>)}
           </select>
         </LabeledField>
         <Btn icon={FilePlus2} tone="primary" onClick={create} disabled={busy}>Créer le brouillon</Btn>
@@ -86,9 +89,7 @@ export function DocumentsPanel({ assembly, meta, rules, tasks, isAdmin }) {
               <span className="text-sm">
                 <strong>{d.title}</strong>
                 <span className="text-xs text-muted-foreground"> · v{d.current_version} · </span>
-                {d.status === "validated"
-                  ? <span className="text-xs text-emerald-700"><Lock className="inline w-3 h-3" /> validé</span>
-                  : <span className="text-xs text-amber-700">brouillon</span>}
+                <DocStatus status={d.status} />
               </span>
               <Btn small onClick={() => setOpenId(d.id)}>Ouvrir</Btn>
             </li>
@@ -103,8 +104,23 @@ export function DocumentsPanel({ assembly, meta, rules, tasks, isAdmin }) {
   );
 }
 
-function DocumentEditor({ documentId, assembly, meta, rules, tasks, isAdmin, onClose }) {
+// Pastille d'état d'un document
+export function DocStatus({ status }) {
+  const label = DOC_STATUS_LABELS[status] || status;
+  if (status === "validated" || status === "signed") {
+    return <span className="text-xs text-emerald-700"><Lock className="inline w-3 h-3" aria-hidden="true" /> {label}</span>;
+  }
+  return <span className={`text-xs ${status === "review" ? "text-blue-700" : "text-amber-700"}`}>{label}</span>;
+}
+
+// buildDraft (facultatif) : fonction async renvoyant { content, sources },
+// pour « Recalculer depuis la base » (lot 5 : PV, comptes rendus…).
+// signer (facultatif) : { name, title } proposé pour la signature du PV.
+export function DocumentEditor({ documentId, assembly, meta, rules, tasks, isAdmin, onClose, buildDraft, signer }) {
   const [doc, setDoc] = useState(null);
+  const [signatures, setSignatures] = useState([]);
+  const [signOpen, setSignOpen] = useState(false);
+  const [correct, setCorrect] = useState(false);
   const [versions, setVersions] = useState([]);
   const [viewVersion, setViewVersion] = useState(null);
   const [content, setContent] = useState("");
@@ -114,12 +130,14 @@ function DocumentEditor({ documentId, assembly, meta, rules, tasks, isAdmin, onC
   const [reopen, setReopen] = useState(false);
 
   const load = useCallback(async () => {
-    const [d, v] = await Promise.all([
+    const [d, v, sg] = await Promise.all([
       supabase.from("assembly_documents").select("*").eq("id", documentId).single(),
       supabase.from("assembly_document_versions").select("*").eq("document_id", documentId).order("version", { ascending: false }),
+      supabase.from("assembly_document_signatures").select("*").eq("document_id", documentId).order("recorded_at"),
     ]);
     if (d.error || v.error) { toast.error((d.error || v.error).message); return; }
     setDoc(d.data);
+    setSignatures(sg.data || []);
     setVersions(v.data || []);
     const last = (v.data || [])[0];
     setViewVersion(last?.version ?? null);
@@ -130,7 +148,7 @@ function DocumentEditor({ documentId, assembly, meta, rules, tasks, isAdmin, onC
 
   if (!doc) return <Modal title="Document" onClose={onClose}><p className="text-sm">Chargement…</p></Modal>;
 
-  const frozen = doc.status === "validated";
+  const frozen = doc.status === "validated" || doc.status === "signed";
   const latest = versions[0];
   const shown = versions.find((v) => v.version === viewVersion) || latest;
   const isLatest = shown?.version === latest?.version;
@@ -159,8 +177,12 @@ function DocumentEditor({ documentId, assembly, meta, rules, tasks, isAdmin, onC
   async function regenerate() {
     setBusy(true);
     try {
-      const data = await loadSourceData(assembly.id);
-      const draft = buildDocumentDraft(doc.kind, { assembly, meta, rules, tasks, ...data });
+      let draft;
+      if (buildDraft) draft = await buildDraft();
+      else {
+        const data = await loadSourceData(assembly.id);
+        draft = buildDocumentDraft(doc.kind, { assembly, meta, rules, tasks, ...data });
+      }
       setContent(draft.content);
       setSources(draft.sources);
       toast.info("Brouillon recalculé depuis la base : enregistre-le pour en faire une nouvelle version.");
@@ -192,6 +214,38 @@ function DocumentEditor({ documentId, assembly, meta, rules, tasks, isAdmin, onC
     } catch (e) { toast.error(e.message); } finally { setBusy(false); }
   }
 
+  async function submitReview() {
+    setBusy(true);
+    try {
+      const out = await callRpc("assembly_document_submit_review", { p_document_id: doc.id });
+      if (out?.ok === false) { toast.error("Enregistre d'abord une version."); return; }
+      toast.success("Document envoyé en relecture");
+      await load();
+    } catch (e) { toast.error(e.message); } finally { setBusy(false); }
+  }
+
+  async function doSign(form) {
+    setBusy(true);
+    try {
+      const out = await callRpc("assembly_admin_sign_document", {
+        p_document_id: doc.id, p_signer_name: form.name, p_signer_title: form.title, p_signed_on: form.date,
+      });
+      setSignOpen(false);
+      toast.success(`PV signé (version ${out.version}) : il est verrouillé`);
+      await load();
+    } catch (e) { toast.error(e.message); } finally { setBusy(false); }
+  }
+
+  async function doCorrect(reason) {
+    setBusy(true);
+    try {
+      await callRpc("assembly_admin_correct_document", { p_document_id: doc.id, p_reason: reason });
+      setCorrect(false);
+      toast.success("Correction ouverte : la version signée reste dans l'historique");
+      await load();
+    } catch (e) { toast.error(e.message); } finally { setBusy(false); }
+  }
+
   function print() {
     openDoc(printShell(doc.title, assemblySubtitle(assembly), markdownToHtml(content)), `${doc.title}.html`);
   }
@@ -207,8 +261,19 @@ function DocumentEditor({ documentId, assembly, meta, rules, tasks, isAdmin, onC
             </option>
           ))}
         </select>
-        {frozen && <span className="text-xs text-emerald-700"><Lock className="inline w-3 h-3" /> Validé le {new Date(doc.validated_at).toLocaleDateString("fr-FR")} par {doc.validated_email}</span>}
+        <DocStatus status={doc.status} />
+        {frozen && doc.validated_at && <span className="text-xs text-muted-foreground">Validé le {new Date(doc.validated_at).toLocaleDateString("fr-FR")} par {doc.validated_email}</span>}
       </div>
+      {signatures.length > 0 && (
+        <ul className="mb-3 text-xs space-y-0.5" aria-label="Signatures">
+          {signatures.map((s) => (
+            <li key={s.id} className={s.version === doc.current_version && doc.status === "signed" ? "text-emerald-700" : "text-muted-foreground"}>
+              <PenLine className="inline w-3 h-3" aria-hidden="true" /> Version {s.version} signée le {new Date(`${s.signed_on}T00:00:00Z`).toLocaleDateString("fr-FR", { timeZone: "UTC" })} par {s.signer_name}, {s.signer_title}
+              {!(s.version === doc.current_version && doc.status === "signed") && " (remplacée par une correction)"}
+            </li>
+          ))}
+        </ul>
+      )}
 
       <textarea className="w-full min-h-[22rem] px-3 py-2 rounded-lg border border-border bg-background text-sm font-mono"
         value={content} onChange={(e) => setContent(e.target.value)} readOnly={frozen || !isLatest} aria-label="Contenu du document" />
@@ -239,17 +304,65 @@ function DocumentEditor({ documentId, assembly, meta, rules, tasks, isAdmin, onC
           </>
         )}
         <Btn icon={Printer} onClick={print}>Aperçu / imprimer</Btn>
+        {!frozen && doc.status === "draft" && (
+          <Btn icon={Send} onClick={submitReview} disabled={busy || dirty || versions.length === 0}
+            title={dirty ? "Enregistre d'abord tes modifications" : undefined}>
+            Envoyer en relecture
+          </Btn>
+        )}
         {isAdmin && !frozen && (
           <Btn icon={CheckCircle2} onClick={validate} disabled={busy || dirty || todo > 0}
             title={dirty ? "Enregistre d'abord tes modifications" : todo > 0 ? `Il reste des « ${TO_COMPLETE} »` : undefined}>
             Valider et figer
           </Btn>
         )}
-        {isAdmin && frozen && <Btn icon={Unlock} onClick={() => setReopen(true)}>Rouvrir (motif)</Btn>}
+        {isAdmin && doc.status === "validated" && <Btn icon={Unlock} onClick={() => setReopen(true)}>Rouvrir (motif)</Btn>}
+        {isAdmin && doc.status === "validated" && doc.kind === "minutes" && (
+          <Btn icon={PenLine} tone="primary" onClick={() => setSignOpen(true)}>Enregistrer la signature</Btn>
+        )}
+        {isAdmin && doc.status === "signed" && <Btn icon={Unlock} onClick={() => setCorrect(true)}>Corriger le PV signé (motif)</Btn>}
       </div>
+      {signOpen && <SignModal signer={signer} busy={busy} onCancel={() => setSignOpen(false)} onConfirm={doSign} />}
+      {correct && <ReasonModal title="Corriger le PV signé" busy={busy}
+        text="Le PV redevient un brouillon. La correction sera une nouvelle version, à revalider et resigner. La version signée et sa signature restent visibles dans l'historique."
+        onCancel={() => setCorrect(false)} onConfirm={doCorrect} />}
       {reopen && <ReasonModal title="Rouvrir le document" busy={busy}
         text="Le document redevient modifiable. La version validée reste visible dans l'historique."
         onCancel={() => setReopen(false)} onConfirm={doReopen} />}
+    </Modal>
+  );
+}
+
+// Signature du PV : le site n'appose pas de signature. Il enregistre qui a
+// signé l'exemplaire papier (ou la version signée hors du site), et quand.
+function SignModal({ signer, busy, onCancel, onConfirm }) {
+  const [form, setForm] = useState({
+    name: signer?.name && signer.name !== TO_COMPLETE ? signer.name : "",
+    title: signer?.title || "",
+    date: todayLome(),
+  });
+  const ok = form.name.trim().length >= 2 && form.title.trim().length >= 2 && form.date && form.date <= todayLome();
+  return (
+    <Modal title="Enregistrer la signature du PV" onClose={onCancel}>
+      <p className="text-sm mb-3">
+        Imprime la version validée, fais-la signer, puis enregistre ici qui l'a signée. Le PV est alors verrouillé et
+        l'assemblée passe au statut « PV signé ».
+      </p>
+      <div className="grid gap-3">
+        <LabeledField label="Nom du signataire">
+          <input className={inp} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        </LabeledField>
+        <LabeledField label="Qualité" hint="Par exemple : Président·e de séance">
+          <input className={inp} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+        </LabeledField>
+        <LabeledField label="Date de signature">
+          <input type="date" className={inp} value={form.date} max={todayLome()} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+        </LabeledField>
+      </div>
+      <div className="flex justify-end gap-2 mt-4">
+        <Btn onClick={onCancel}>Annuler</Btn>
+        <Btn tone="primary" icon={PenLine} onClick={() => onConfirm(form)} disabled={busy || !ok}>Enregistrer la signature</Btn>
+      </div>
     </Modal>
   );
 }

@@ -5,6 +5,16 @@ import { supabase } from "../../../lib/supabase";
 // Messages lisibles pour les erreurs levées par la base
 const SERVER_ERRORS = {
   forbidden: "Action réservée aux administrateurs.",
+  // lot 5 — rédiger et restituer (placés en tête)
+  minutes_not_validated: "Le PV doit d'abord être validé par un admin.",
+  not_minutes: "Seul le procès-verbal se signe.",
+  signer_required: "Indique le nom et la qualité du signataire.",
+  invalid_date: "Date de signature invalide (pas dans le futur).",
+  use_correction: "Ce document est signé : utilise « Corriger le PV signé », avec un motif.",
+  not_signed: "Ce document n'est pas signé.",
+  session_not_closed: "La séance doit d'abord être close.",
+  not_public_report: "Seule la version publique peut devenir un article.",
+  invalid_content: "Contenu vide ou encore « [À compléter] ».",
   // lot 4 — vote en ligne (placés en tête : certains contiennent un code plus court)
   paper_totals_missing: "Saisis d'abord les totaux des bulletins papier : leur nombre doit égaler celui des voix notées « papier ».",
   paper_totals_exceed: "Plus de bulletins papier que de voix notées « a voté sur papier ».",
@@ -33,7 +43,7 @@ const SERVER_ERRORS = {
   rules_frozen: "Les règles sont validées et figées : un admin doit d'abord les rouvrir, avec un motif.",
   rules_locked_after_convocation: "Après la convocation, les règles ne peuvent plus être rouvertes.",
   agenda_locked: "L'assemblée est convoquée : l'ordre du jour et les résolutions sont figés.",
-  document_frozen: "Ce document est validé et figé : un admin doit le rouvrir, avec un motif.",
+  document_frozen: "Ce document est validé (ou signé) et figé : un admin doit le rouvrir, avec un motif.",
   document_has_versions: "Ce document a un historique de versions : il ne peut pas être supprimé.",
   append_only: "Historique protégé : modification impossible.",
   invalid_status: "Statut invalide.",

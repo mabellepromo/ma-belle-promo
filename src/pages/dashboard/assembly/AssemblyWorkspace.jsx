@@ -1,6 +1,6 @@
 // Espace d'une assemblée : en-tête (date, compte à rebours, prochaine
 // échéance, alertes, avancement) et cinq onglets Préparer → Restituer.
-// Lots 1 à 3 : « Préparer », « Convoquer » et « Tenir » sont livrés ; les autres onglets annoncent leur lot.
+// Lots 1 à 5 : les cinq onglets sont livrés (« Rédiger » et « Restituer » au lot 5).
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -17,6 +17,8 @@ import { AgendaPanel, BudgetPanel, FramePanel, PlanningPanel, ResolutionsPanel, 
 import { DocumentsPanel } from "./DocumentsPanel.jsx";
 import ConvenePanel from "./ConvenePanel.jsx";
 import SessionPanel from "./SessionPanel.jsx";
+import WritePanel from "./WritePanel.jsx";
+import RestorePanel from "./RestorePanel.jsx";
 
 const PREP_SECTIONS = [
   { key: "frame", label: "Cadre et statut" },
@@ -181,7 +183,7 @@ export default function AssemblyWorkspace({ assemblyId, onBack }) {
             {PHASE_TABS.map((t) => (
               <button key={t.key} type="button" onClick={() => setTab(t.key)} aria-current={tab === t.key ? "page" : undefined}
                 className={`px-3 py-2 text-sm font-medium whitespace-nowrap border-b-2 ${tab === t.key ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
-                {t.label}{t.lot > 3 && <span className="ml-1 text-[10px] text-muted-foreground">(lot {t.lot})</span>}
+                {t.label}
               </button>
             ))}
           </nav>
@@ -217,13 +219,11 @@ export default function AssemblyWorkspace({ assemblyId, onBack }) {
               proxySettings={data.proxySettings} isAdmin={isAdmin} />
           ) : tab === "hold" ? (
             <SessionPanel assembly={assembly} meta={meta} rulesList={data.rules?.rules || []} onStatusChanged={load} />
+          ) : tab === "write" ? (
+            <WritePanel assembly={assembly} meta={meta} rules={data.rules} budget={data.budget} isAdmin={isAdmin} onChanged={load} />
           ) : (
-            <Panel title={PHASE_TABS.find((t) => t.key === tab).label}
-              subtitle={`Livré au lot ${PHASE_TABS.find((t) => t.key === tab).lot}, après validation du lot précédent.`}>
-              <p className="text-sm text-muted-foreground">
-                {(tab === "write" || tab === "restore") && "En attendant : l'onglet Procès-verbal de l'ancienne fiche reste disponible."}
-              </p>
-            </Panel>
+            <RestorePanel assembly={assembly} meta={meta} rules={data.rules} tasks={data.tasks}
+              proxySettings={data.proxySettings} isAdmin={isAdmin} onChanged={load} />
           )}
         </>
       )}

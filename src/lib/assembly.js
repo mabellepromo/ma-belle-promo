@@ -52,6 +52,25 @@ export const DOC_KIND_LABELS = {
   statutes_comparison: "Tableau comparatif des statuts",
   call_for_candidates: "Appel à candidatures",
   other: "Autre document",
+  // lot 5 — créés depuis les onglets « Rédiger » et « Restituer »
+  minutes: "Procès-verbal",
+  members_report: "Compte rendu aux membres",
+  public_report: "Compte rendu — version publique",
+  internal_report: "Rapport interne",
+};
+
+// Types proposés dans « Préparer → Documents » (les autres naissent de la séance)
+export const PREPARE_DOC_KINDS = [
+  "framing", "moral_report", "activity_report", "financial_report", "consultation_results",
+  "resolutions_text", "statutes_comparison", "call_for_candidates", "other",
+];
+
+// Circuit d'un document : brouillon → relecture → validé → signé (PV)
+export const DOC_STATUS_LABELS = {
+  draft: "brouillon",
+  review: "en relecture",
+  validated: "validé",
+  signed: "signé",
 };
 
 // Les 5 points non tranchés + la définition des membres actifs
@@ -106,6 +125,7 @@ export const SET_STATUS_MESSAGES = {
   CONVOCATION_TOO_LATE: "Convocation à moins de 15 jours : un motif de dérogation est obligatoire.",
   USE_SESSION_OPEN: "La séance s'ouvre depuis l'onglet « Tenir » : le quorum y est vérifié.",
   USE_SESSION_CLOSE: "La séance se clôt depuis l'onglet « Tenir » (aucun vote ne doit rester ouvert).",
+  MINUTES_NOT_SIGNED: "Le statut « PV signé » s'obtient en enregistrant la signature du PV (onglet « Rédiger »).",
 };
 
 // ── Dates ──────────────────────────────────────────────────────────────────
