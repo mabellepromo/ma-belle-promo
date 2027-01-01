@@ -6,6 +6,7 @@ import {
   ExternalLink, ChevronDown, ChevronUp, UserCheck, Target, Printer,
 } from "lucide-react";
 import { useConfirm } from "@/hooks/useConfirm";
+import { SectionHeader } from "./shared.jsx";
 import { genererFicheCandidature } from "@/lib/documentGenerators";
 import {
   PROFILE_TYPES, COUNTRIES, EXPERTISE_DOMAINS, LANGUAGES,
@@ -162,15 +163,8 @@ export default function CandidaturesSection({ embedded = false }) {
       {ConfirmEl}
 
       {!embedded && (
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center">
-            <UserPlus className="w-5 h-5 text-primary" />
-          </div>
-          <div>
-            <h2 className="font-heading font-bold text-foreground text-lg">Candidatures bénévoles</h2>
-            <p className="text-xs text-muted-foreground">Candidatures reçues via le formulaire public — à examiner sous 7 jours ouvrés</p>
-          </div>
-        </div>
+        <SectionHeader title="Candidatures bénévoles"
+          subtitle="Candidatures reçues via le formulaire public — à examiner sous 7 jours ouvrés" />
       )}
 
       {/* Filtres par statut */}

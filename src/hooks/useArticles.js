@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 import { articles as articlesStatic } from "@/data/articles";
 import { slugify } from "@/lib/localStore";
 
@@ -67,7 +68,7 @@ export function useArticles({ publicOnly = false } = {}) {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer cet article définitivement ?")) return;
+    if (!await confirmAction("Supprimer cet article définitivement ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("articles").delete().eq("id", id);

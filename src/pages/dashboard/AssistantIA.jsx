@@ -130,10 +130,10 @@ export default function AssistantIA() {
       </div>
 
       {/* Toggle de mode */}
-      <div className="flex gap-1 bg-muted/40 p-1 rounded-xl w-fit mb-4">
+      <div className="flex gap-1 bg-muted/40 p-1 rounded-xl w-fit max-w-full overflow-x-auto mb-4">
         {MODES.map(({ key, label, Icon }) => (
           <button key={key} onClick={() => switchMode(key)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all ${
               mode === key
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"

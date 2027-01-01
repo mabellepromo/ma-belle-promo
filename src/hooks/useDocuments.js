@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 import { documents as documentsStatic } from "@/data/documents";
 
 export function useDocuments() {
@@ -55,7 +56,7 @@ export function useDocuments() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer ce document définitivement ?")) return;
+    if (!await confirmAction("Supprimer ce document définitivement ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("documents").delete().eq("id", String(id));

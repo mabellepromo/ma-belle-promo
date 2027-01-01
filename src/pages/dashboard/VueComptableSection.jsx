@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { SectionHeader } from "./shared.jsx";
 import {
   TrendingUp, TrendingDown, Scale, Download, FileText, RefreshCw,
   Banknote, Receipt, AlertTriangle, Landmark, ShoppingBag, Loader2,
@@ -168,6 +169,8 @@ export default function VueComptableSection() {
 
   return (
     <div className="space-y-5">
+      <SectionHeader title="Vue comptable" subtitle={`Synthèse financière de l'exercice ${year}`} />
+
       {/* Bandeau explicatif */}
       <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-blue-500/10 border border-blue-500/25 text-xs text-blue-300">
         <Scale className="w-4 h-4 flex-shrink-0 mt-0.5" />

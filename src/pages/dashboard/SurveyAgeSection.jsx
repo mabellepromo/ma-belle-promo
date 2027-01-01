@@ -14,7 +14,7 @@ import {
 import { supabase } from "../../lib/supabase";
 import { useLocalAuth } from "../../lib/LocalAuth";
 import ConfirmDialog from "../../components/ConfirmDialog";
-import { EmptyState, SectionHeader, SectionLoader, inp } from "./shared.jsx";
+import { Btn, EmptyState, IconBtn, Modal, SectionHeader, SectionLoader, inp } from "./shared.jsx";
 import {
   Q1_OPTIONS, Q2_OPTIONS, Q3_OPTIONS, buildInvitationText, buildReminderText, buildSurveyUrl, labelOf,
 } from "../../lib/surveyAge";
@@ -114,30 +114,6 @@ function Stat({ label, value, hint }) {
   );
 }
 
-function Btn({ children, onClick, disabled, tone = "default", title, icon: Icon }) {
-  const tones = {
-    default: "border border-border bg-background hover:bg-muted text-foreground",
-    primary: "bg-primary text-primary-foreground hover:opacity-90",
-    danger: "border border-red-300 text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30",
-  };
-  return (
-    <button type="button" onClick={onClick} disabled={disabled} title={title}
-      className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 ${tones[tone]}`}>
-      {Icon && <Icon className="w-4 h-4" />}
-      {children}
-    </button>
-  );
-}
-
-function IconBtn({ icon: Icon, label, onClick, tone = "default" }) {
-  return (
-    <button type="button" onClick={onClick} aria-label={label} title={label}
-      className={`p-1.5 rounded-md hover:bg-muted ${tone === "danger" ? "text-red-600" : "text-muted-foreground hover:text-foreground"}`}>
-      <Icon className="w-4 h-4" />
-    </button>
-  );
-}
-
 // Barre horizontale avec valeur écrite (lisible en noir et blanc)
 function Bar({ label, count, total }) {
   const p = pct(count, total);
@@ -149,21 +125,6 @@ function Bar({ label, count, total }) {
       </div>
       <div className="h-2.5 rounded-full bg-muted mt-1 overflow-hidden">
         <div className="h-full rounded-full bg-primary" style={{ width: `${p}%` }} />
-      </div>
-    </div>
-  );
-}
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-background border border-border rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold text-foreground">{title}</h3>
-          <IconBtn icon={X} label="Fermer" onClick={onClose} />
-        </div>
-        {children}
       </div>
     </div>
   );
@@ -777,7 +738,14 @@ export default function SurveyAgeSection() {
 
   if (!surveys) return <SectionLoader />;
   const survey = surveys.find((s) => s.id === surveyId);
-  if (!survey) return <EmptyState icon={ClipboardList} title="Aucune consultation" />;
+  if (!survey) {
+    return (
+      <div>
+        <SectionHeader title="Consultation AGE 2027" />
+        <EmptyState icon={ClipboardList} title="Aucune consultation" />
+      </div>
+    );
+  }
 
   const invited = rows.length;
   const responded = rows.filter((r) => r.responded).length;

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 import { slugify } from "@/lib/localStore";
 
 export function useSponsors() {
@@ -47,7 +48,7 @@ export function useSponsors() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer ce sponsor ?")) return;
+    if (!await confirmAction("Supprimer ce sponsor ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("sponsors").delete().eq("id", id);

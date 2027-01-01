@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
+import { useDialog } from "@/hooks/useDialog";
 import QRCode from "qrcode";
 import {
   QrCode, Users, Download, X, Loader2, MapPin, Calendar,
@@ -65,7 +67,8 @@ export default function CheckinSection() {
     setPanelLoading(false);
   }
 
-  async function deletePresence(presenceId, eventId) {
+  async function deletePresence(presenceId, eventId, nom) {
+    if (!await confirmAction("Supprimer cette présence ?", `${nom || "Ce participant"} ne sera plus compté parmi les présents.`)) return;
     const { error } = await supabase.from("evenement_presences").delete().eq("id", presenceId);
     if (error) { toast.error("Erreur : " + error.message); return; }
     toast.success("Présence supprimée.");
@@ -98,6 +101,8 @@ export default function CheckinSection() {
     setManuelForm(null);
   }
 
+  const qrPanelRef = useDialog(() => setQr(null), !!qr);
+
   return (
     <div className="space-y-5">
       {/* En-tête */}
@@ -115,7 +120,7 @@ export default function CheckinSection() {
       {/* Overlay QR */}
       {qr && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={e => { if (e.target === e.currentTarget) setQr(null); }}>
-          <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
+          <div ref={qrPanelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="QR Code du check-in" className="outline-none bg-card border border-border rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">
               <p className="font-semibold text-foreground text-sm">QR Code — Check-in</p>
               <button onClick={() => setQr(null)} className="w-7 h-7 rounded-lg hover:bg-muted flex items-center justify-center text-muted-foreground">
@@ -263,7 +268,7 @@ export default function CheckinSection() {
                                 {p.email || "—"} · {new Date(p.checked_in_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
                               </p>
                             </div>
-                            <button onClick={() => deletePresence(p.id, evt.id)}
+                            <button onClick={() => deletePresence(p.id, evt.id, p.nom)}
                               className="w-6 h-6 rounded-lg hover:bg-red-500/15 flex items-center justify-center text-muted-foreground hover:text-red-500 transition-colors flex-shrink-0">
                               <Trash2 className="w-3 h-3" />
                             </button>

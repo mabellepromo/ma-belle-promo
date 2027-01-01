@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { supabase } from "../../lib/supabase";
+import { IconBtn, SectionHeader } from "./shared.jsx";
 import { openDoc } from "../../lib/documentGenerators";
 import {
   Zap, Play, Clock, CheckCircle2, XCircle, AlertCircle,
@@ -793,28 +794,14 @@ export default function AutomatisationsSection() {
   }
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-6">
+    <div className="max-w-3xl space-y-6">
 
       {/* En-tête */}
       <div>
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-10 h-10 rounded-xl bg-primary/15 border border-primary/25 flex items-center justify-center">
-            <Zap className="w-5 h-5 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-lg font-bold text-foreground">Automatisations</h1>
-            <p className="text-xs text-muted-foreground">
-              {enabledCount} active{enabledCount > 1 ? "s" : ""} sur {automations.length}
-            </p>
-          </div>
-          <button
-            onClick={load}
-            className="ml-auto p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-            title="Rafraîchir"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
-        </div>
+        <SectionHeader title="Automatisations"
+          subtitle={`${enabledCount} active${enabledCount > 1 ? "s" : ""} sur ${automations.length}`}>
+          <IconBtn icon={RefreshCw} label="Actualiser" onClick={load} />
+        </SectionHeader>
 
         {/* Bandeau d'information */}
         <div className="flex items-start gap-3 p-3 rounded-xl bg-blue-500/10 border border-blue-500/20">

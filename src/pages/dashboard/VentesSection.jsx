@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { SectionHeader } from "./shared.jsx";
 import { genererFactureBoutique } from "@/lib/documentGenerators";
 import { TrendingUp, ShoppingBag, CreditCard, Download, RefreshCw, CheckCircle, XCircle, Loader, Trash2, Eye } from "lucide-react";
 
@@ -112,12 +113,8 @@ export default function VentesSection() {
     <div className="space-y-5">
 
       {/* ── Header ── */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h2 className="font-heading font-bold text-foreground text-xl">Ventes Boutique</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">{filtered.length} commande{filtered.length !== 1 ? "s" : ""}</p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
+      <SectionHeader title="Ventes Boutique"
+        subtitle={`${filtered.length} commande${filtered.length !== 1 ? "s" : ""}`}>
           <div className="flex items-center gap-1 p-1 rounded-xl border border-border bg-background">
             {PERIODS.map(p => (
               <button key={p.key}
@@ -139,8 +136,7 @@ export default function VentesSection() {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-400 text-xs font-semibold hover:bg-emerald-500/20 transition-colors">
             <Download className="w-3.5 h-3.5" /> Export CSV
           </button>
-        </div>
-      </div>
+      </SectionHeader>
 
       {/* ── KPIs ── */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">

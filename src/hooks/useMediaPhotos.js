@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 import { mediaPhotos as photosStatic } from "@/data/mediatheque";
 
 export function useMediaPhotos() {
@@ -55,7 +56,7 @@ export function useMediaPhotos() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer cette photo définitivement ?")) return;
+    if (!await confirmAction("Supprimer cette photo définitivement ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("media_photos").delete().eq("id", String(id));

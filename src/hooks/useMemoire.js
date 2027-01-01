@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 
 /* ─── Procédures (savoir-faire interne, versionnées) ─── */
 export function useProcedures() {
@@ -40,7 +41,7 @@ export function useProcedures() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer cette procédure et son historique ?")) return;
+    if (!await confirmAction("Supprimer cette procédure et son historique ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("procedures").delete().eq("id", id);
@@ -89,7 +90,7 @@ export function usePassationModeles() {
     else { toast.success("Modèle mis à jour !"); await load(); }
   }
   async function remove(id) {
-    if (!confirm("Supprimer ce modèle ?")) return;
+    if (!await confirmAction("Supprimer ce modèle ?", "Cette action est irréversible.")) return;
     const { error } = await supabase.from("passation_modeles").delete().eq("id", id);
     if (error) toast.error("Erreur : " + error.message);
     else { toast.success("Modèle supprimé."); await load(); }
@@ -127,7 +128,7 @@ export function usePassations() {
     else await load();
   }
   async function remove(id) {
-    if (!confirm("Supprimer cette passation ?")) return;
+    if (!await confirmAction("Supprimer cette passation ?", "Cette action est irréversible.")) return;
     const { error } = await supabase.from("passations").delete().eq("id", id);
     if (error) toast.error("Erreur : " + error.message);
     else { toast.success("Passation supprimée."); await load(); }

@@ -3,7 +3,7 @@ import {
   Search, Users, Plus, Upload, Download, Images, FileText,
   Link2, MapPin, Edit2, Trash2,
 } from "lucide-react";
-import { FormPanel, ImgField, Field, inp } from "./shared.jsx";
+import { FormPanel, ImgField, Field, SectionHeader, inp } from "./shared.jsx";
 import { genererTrombinoscope } from "../../lib/documentGenerators";
 
 /*
@@ -23,6 +23,8 @@ export default function MembresSection({
 }) {
   return (
     <div className="space-y-5">
+      <SectionHeader title="Membres" subtitle="Annuaire, attestations, import et export" />
+
       <div className="flex items-center gap-3 flex-wrap">
         <div className="relative flex-1 min-w-[200px] max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

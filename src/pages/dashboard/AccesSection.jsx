@@ -1,7 +1,8 @@
 ﻿import { useState, useCallback, useEffect } from "react";
 import { supabase } from "../../lib/supabase";
 import { toast } from "sonner";
-import { Mail, Send, RefreshCw, UserCheck, UserX, KeyRound, RotateCcw } from "lucide-react";
+import { IconBtn, SectionHeader } from "./shared.jsx";
+import { Mail, Send, RefreshCw, UserCheck, UserX, RotateCcw } from "lucide-react";
 
 const EDGE_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/invite-member`;
 
@@ -127,21 +128,10 @@ export default function AccesSection() {
     <div className="space-y-6 max-w-2xl">
 
       {/* En-tête */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-            <KeyRound className="w-5 h-5 text-primary" /> Accès membres
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Envoyez une invitation par email aux membres qui n'ont pas encore de compte de connexion.
-            Ils recevront un lien pour définir leur propre mot de passe.
-          </p>
-        </div>
-        <button onClick={load} title="Actualiser"
-          className="p-2 rounded-lg hover:bg-muted transition-colors flex-shrink-0">
-          <RefreshCw className="w-4 h-4 text-muted-foreground" />
-        </button>
-      </div>
+      <SectionHeader title="Accès membres"
+        subtitle="Envoyez une invitation par email aux membres qui n'ont pas encore de compte. Ils recevront un lien pour définir leur propre mot de passe.">
+        <IconBtn icon={RefreshCw} label="Actualiser" onClick={load} />
+      </SectionHeader>
 
       {/* Compteurs */}
       <div className="grid grid-cols-2 gap-3">

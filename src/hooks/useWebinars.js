@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 
 // ── Gestion des événements webinaires (usage dashboard + page publique) ──────
 
@@ -105,7 +106,11 @@ export function useWebinars({ adminMode = false, includeArchived = false } = {})
   // inscriptions en cascade. Action rare et délibérée (doublon, test, droit
   // à l'effacement RGPD). À réserver à un garde-fou côté UI.
   async function remove(id) {
-    if (!confirm("SUPPRESSION DÉFINITIVE : l'événement ET toutes ses inscriptions seront effacés et irrécupérables.\n\nPour simplement le retirer du site, utilisez plutôt « Archiver ».\n\nConfirmer la suppression définitive ?")) return;
+    if (!await confirmAction(
+      "Supprimer définitivement cet événement ?",
+      "L'événement ET toutes ses inscriptions seront effacés et irrécupérables.\n\nPour simplement le retirer du site, utilisez plutôt « Archiver ».",
+      "Supprimer définitivement",
+    )) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("webinar_events").delete().eq("id", id);
