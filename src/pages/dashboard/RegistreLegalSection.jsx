@@ -2,10 +2,10 @@ import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase, uploadFile } from "@/lib/supabase";
 import {
-  Shield, AlertTriangle, Plus, Trash2, X, Loader2,
+  AlertTriangle, Plus, Trash2, X, Loader2,
   FileText, Upload, Check, Clock, Archive, Eye, Edit2,
 } from "lucide-react";
-import { inp, Field } from "./shared";
+import { inp, Field, SectionHeader } from "./shared";
 import { useConfirm } from "@/hooks/useConfirm";
 
 // ── Configuration catégories ──────────────────────────────────────────────
@@ -556,17 +556,8 @@ export default function RegistreLegalSection() {
   return (
     <div className="space-y-6">
       {/* En-tête section */}
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center">
-          <Shield className="w-5 h-5 text-primary" />
-        </div>
-        <div>
-          <h2 className="font-heading font-bold text-foreground text-lg">Registre légal</h2>
-          <p className="text-xs text-muted-foreground">
-            Documents constitutifs, RGPD et déclarations de conflits d'intérêts
-          </p>
-        </div>
-      </div>
+      <SectionHeader title="Registre légal"
+        subtitle="Documents constitutifs, RGPD et déclarations de conflits d'intérêts" />
 
       {/* Onglets */}
       <div className="flex gap-1 p-1 bg-muted/30 rounded-xl w-fit">

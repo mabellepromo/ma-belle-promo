@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 import { mediaVideos as videosStatic } from "@/data/mediatheque";
 
 export function useMediaVideos() {
@@ -55,7 +56,7 @@ export function useMediaVideos() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer cette vidéo définitivement ?")) return;
+    if (!await confirmAction("Supprimer cette vidéo définitivement ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("media_videos").delete().eq("id", String(id));

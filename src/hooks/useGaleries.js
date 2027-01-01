@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 import { galeries as galeriesStatic } from "@/data/galeries";
 import { slugify } from "@/lib/localStore";
 
@@ -58,7 +59,7 @@ export function useGaleries() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer cette galerie définitivement ?")) return;
+    if (!await confirmAction("Supprimer cette galerie définitivement ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("galeries").delete().eq("id", id);

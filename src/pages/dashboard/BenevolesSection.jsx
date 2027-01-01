@@ -5,7 +5,7 @@ import {
   Users, Briefcase, Clock, Check, X, Loader2,
   Plus, Trash2, Edit2, UserPlus, Link2, Printer, Target,
 } from "lucide-react";
-import { inp, Field } from "./shared";
+import { inp, Field, SectionHeader } from "./shared";
 import { useConfirm } from "@/hooks/useConfirm";
 import CandidaturesSection from "./CandidaturesSection.jsx";
 import { genererFicheAffectation, genererFicheBenevole } from "@/lib/documentGenerators";
@@ -1029,20 +1029,12 @@ export default function BenevolesSection() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center">
-          <Users className="w-5 h-5 text-primary" />
-        </div>
-        <div>
-          <h2 className="font-heading font-bold text-foreground text-lg">Bénévoles</h2>
-          <p className="text-xs text-muted-foreground">Fiches bénévoles, missions et suivi des heures</p>
-        </div>
-      </div>
+      <SectionHeader title="Bénévoles" subtitle="Fiches bénévoles, missions et suivi des heures" />
 
-      <div className="flex gap-1 p-1 bg-muted/30 rounded-xl w-fit">
+      <div className="flex gap-1 p-1 bg-muted/30 rounded-xl w-fit max-w-full overflow-x-auto">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button key={key} onClick={() => setActiveTab(key)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all ${
               activeTab === key
                 ? "bg-card text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"

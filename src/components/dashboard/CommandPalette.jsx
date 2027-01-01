@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Search } from "lucide-react";
+import { useDialog } from "../../hooks/useDialog";
 
 // Normalisation insensible à la casse et aux accents pour la recherche.
 const norm = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -16,6 +17,7 @@ export default function CommandPalette({ items, onSelect }) {
   const [index, setIndex] = useState(0);
   const inputRef = useRef(null);
   const listRef  = useRef(null);
+  const panelRef = useDialog(() => setOpen(false), open);
 
   // Ctrl/Cmd+K : ouvre ou ferme la palette depuis n'importe où.
   useEffect(() => {
@@ -73,13 +75,13 @@ export default function CommandPalette({ items, onSelect }) {
     if (e.key === "ArrowDown")      { e.preventDefault(); setIndex(i => Math.min(i + 1, results.length - 1)); }
     else if (e.key === "ArrowUp")   { e.preventDefault(); setIndex(i => Math.max(i - 1, 0)); }
     else if (e.key === "Enter")     { e.preventDefault(); choose(results[index]); }
-    else if (e.key === "Escape")    { setOpen(false); }
   };
 
   return (
-    <div className="dark fixed inset-0 z-[60] flex items-start justify-center pt-[15vh] bg-black/50"
+    <div className="dark fixed inset-0 z-[65] flex items-start justify-center pt-[15vh] bg-black/50"
       onClick={() => setOpen(false)}>
-      <div className="w-full max-w-lg mx-4 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden text-foreground"
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Rechercher un onglet"
+        className="outline-none w-full max-w-lg mx-4 bg-card border border-border rounded-2xl shadow-2xl overflow-hidden text-foreground"
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-2 px-4 border-b border-border">
           <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" />

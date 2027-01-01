@@ -16,6 +16,9 @@ import {
   Link2, Download, MessageSquare, PenSquare, BookOpen, KeyRound, Banknote, BarChart2, Vote, Wallet, Building2, Send, TrendingUp, Receipt, ShoppingBag, Zap, QrCode, Cake, Menu, ScrollText, Video, Sparkles, Handshake, ClipboardList, PenTool, Scale, History
 } from "lucide-react";
 import ConfirmDialog from "../components/ConfirmDialog";
+import ConfirmHost from "../components/ConfirmHost";
+import { useDialog } from "../hooks/useDialog";
+import { EmptyState, SectionHeader, SectionLoader } from "./dashboard/shared.jsx";
 import AttestationDialog from "../components/AttestationDialog";
 // ComposeModal est rendu hors onglets (bouton « Composer ») -> reste statique,
 // ce qui charge aussi MessagesSection depuis le même module : on le garde statique.
@@ -27,52 +30,61 @@ import OverviewSection from "./dashboard/OverviewSection.jsx";
 import MembresSection from "./dashboard/MembresSection.jsx";
 import CommandPalette from "../components/dashboard/CommandPalette.jsx";
 
+// lazy() + preload() : au survol (ou au focus) d'un onglet, on lance son
+// téléchargement ; au clic, la section est souvent déjà là. Rien n'est
+// préchargé d'office, pour ménager les connexions mobiles.
+function lazySection(load) {
+  const Section = lazy(load);
+  Section.preload = () => { load().catch(() => { /* réessayé au clic */ }); };
+  return Section;
+}
+
 // ── Sections chargées à la demande (code-splitting) ──
 // Chaque module n'est téléchargé qu'à l'ouverture de son onglet : la première
 // ouverture du dashboard reste légère (important sur connexion mobile lente).
-const AutomatisationsSection = lazy(() => import("./dashboard/AutomatisationsSection.jsx"));
-const AccesSection           = lazy(() => import("./dashboard/AccesSection.jsx"));
-const CotisationsSection     = lazy(() => import("./dashboard/CotisationsSection.jsx"));
-const RapportAnnuel          = lazy(() => import("./dashboard/RapportAnnuel.jsx"));
-const SondagesSection        = lazy(() => import("./dashboard/SondagesSection"));
-const SurveyAgeSection       = lazy(() => import("./dashboard/SurveyAgeSection.jsx"));
-const ProxiesSection         = lazy(() => import("./dashboard/ProxiesSection.jsx"));
-const TresorerieSection      = lazy(() => import("./dashboard/TresorerieSection"));
-const VueComptableSection    = lazy(() => import("./dashboard/VueComptableSection.jsx"));
-const AssembleesSection      = lazy(() => import("./dashboard/AssembleesSection"));
-const CirculaireSection      = lazy(() => import("./dashboard/CirculaireSection"));
-const CourrierSection        = lazy(() => import("./dashboard/CourrierSection"));
-const BulkEmailSection       = lazy(() => import("./dashboard/BulkEmailSection"));
-const NewsletterEmailSection = lazy(() => import("./dashboard/NewsletterEmailSection"));
-const StatsSection           = lazy(() => import("./dashboard/StatsSection"));
-const ElectionsSection       = lazy(() => import("./dashboard/ElectionsSection"));
-const MandatsSection         = lazy(() => import("./dashboard/MandatsSection"));
-const FacturesSection        = lazy(() => import("./dashboard/FacturesSection"));
-const VentesSection          = lazy(() => import("./dashboard/VentesSection"));
-const RegistreLegalSection   = lazy(() => import("./dashboard/RegistreLegalSection"));
-const BenevolesSection       = lazy(() => import("./dashboard/BenevolesSection"));
-const CheckinSection         = lazy(() => import("./dashboard/CheckinSection"));
-const WebinarsSection        = lazy(() => import("./dashboard/WebinarsSection"));
-const AssistantIA            = lazy(() => import("./dashboard/AssistantIA"));
-const ConventionsSection     = lazy(() => import("./dashboard/ConventionsSection.jsx"));
-const OpportunitesSection    = lazy(() => import("./dashboard/OpportunitesSection.jsx"));
-const MemoireSection         = lazy(() => import("./dashboard/MemoireSection.jsx"));
-const SignaturesSection      = lazy(() => import("./dashboard/SignaturesSection.jsx"));
-const HistoriqueEmailsSection = lazy(() => import("./dashboard/HistoriqueEmailsSection.jsx"));
+const AutomatisationsSection = lazySection(() => import("./dashboard/AutomatisationsSection.jsx"));
+const AccesSection           = lazySection(() => import("./dashboard/AccesSection.jsx"));
+const CotisationsSection     = lazySection(() => import("./dashboard/CotisationsSection.jsx"));
+const RapportAnnuel          = lazySection(() => import("./dashboard/RapportAnnuel.jsx"));
+const SondagesSection        = lazySection(() => import("./dashboard/SondagesSection"));
+const SurveyAgeSection       = lazySection(() => import("./dashboard/SurveyAgeSection.jsx"));
+const ProxiesSection         = lazySection(() => import("./dashboard/ProxiesSection.jsx"));
+const TresorerieSection      = lazySection(() => import("./dashboard/TresorerieSection"));
+const VueComptableSection    = lazySection(() => import("./dashboard/VueComptableSection.jsx"));
+const AssembleesSection      = lazySection(() => import("./dashboard/AssembleesSection"));
+const CirculaireSection      = lazySection(() => import("./dashboard/CirculaireSection"));
+const CourrierSection        = lazySection(() => import("./dashboard/CourrierSection"));
+const BulkEmailSection       = lazySection(() => import("./dashboard/BulkEmailSection"));
+const NewsletterEmailSection = lazySection(() => import("./dashboard/NewsletterEmailSection"));
+const StatsSection           = lazySection(() => import("./dashboard/StatsSection"));
+const ElectionsSection       = lazySection(() => import("./dashboard/ElectionsSection"));
+const MandatsSection         = lazySection(() => import("./dashboard/MandatsSection"));
+const FacturesSection        = lazySection(() => import("./dashboard/FacturesSection"));
+const VentesSection          = lazySection(() => import("./dashboard/VentesSection"));
+const RegistreLegalSection   = lazySection(() => import("./dashboard/RegistreLegalSection"));
+const BenevolesSection       = lazySection(() => import("./dashboard/BenevolesSection"));
+const CheckinSection         = lazySection(() => import("./dashboard/CheckinSection"));
+const WebinarsSection        = lazySection(() => import("./dashboard/WebinarsSection"));
+const AssistantIA            = lazySection(() => import("./dashboard/AssistantIA"));
+const ConventionsSection     = lazySection(() => import("./dashboard/ConventionsSection.jsx"));
+const OpportunitesSection    = lazySection(() => import("./dashboard/OpportunitesSection.jsx"));
+const MemoireSection         = lazySection(() => import("./dashboard/MemoireSection.jsx"));
+const SignaturesSection      = lazySection(() => import("./dashboard/SignaturesSection.jsx"));
+const HistoriqueEmailsSection = lazySection(() => import("./dashboard/HistoriqueEmailsSection.jsx"));
 
 // CrudSections regroupe 11 sections dans un seul fichier : on charge ce module
 // une seule fois, au premier de ces onglets ouvert.
-const ArticlesSection    = lazy(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.ArticlesSection })));
-const EvenementsSection  = lazy(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.EvenementsSection })));
-const ProjetsSection     = lazy(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.ProjetsSection })));
-const ProgrammesSection  = lazy(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.ProgrammesSection })));
-const EquipeSection      = lazy(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.EquipeSection })));
-const SponsorsSection    = lazy(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.SponsorsSection })));
-const CommuniquesSection = lazy(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.CommuniquesSection })));
-const MediathequeSection = lazy(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.MediathequeSection })));
-const DocumentsSection   = lazy(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.DocumentsSection })));
-const RessourcesSection  = lazy(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.RessourcesSection })));
-const GaleriesSection    = lazy(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.GaleriesSection })));
+const ArticlesSection    = lazySection(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.ArticlesSection })));
+const EvenementsSection  = lazySection(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.EvenementsSection })));
+const ProjetsSection     = lazySection(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.ProjetsSection })));
+const ProgrammesSection  = lazySection(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.ProgrammesSection })));
+const EquipeSection      = lazySection(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.EquipeSection })));
+const SponsorsSection    = lazySection(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.SponsorsSection })));
+const CommuniquesSection = lazySection(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.CommuniquesSection })));
+const MediathequeSection = lazySection(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.MediathequeSection })));
+const DocumentsSection   = lazySection(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.DocumentsSection })));
+const RessourcesSection  = lazySection(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.RessourcesSection })));
+const GaleriesSection    = lazySection(() => import("./dashboard/CrudSections.jsx").then(m => ({ default: m.GaleriesSection })));
 
 /*
  * Table de correspondance unique « clé d'onglet → composant de section ».
@@ -135,15 +147,6 @@ const STATIC_TAB_KEYS = ["overview", "membres", "pending"];
 // (/dashboard/<tab>) et à retomber sur "overview" si l'URL est inconnue.
 const ALL_TAB_KEYS = new Set([...STATIC_TAB_KEYS, ...Object.keys(SECTION_COMPONENTS)]);
 
-// Spinner affiché le temps qu'une section se télécharge.
-function SectionLoader() {
-  return (
-    <div className="flex items-center justify-center py-24">
-      <div className="w-8 h-8 border-4 border-border border-t-primary rounded-full animate-spin" />
-    </div>
-  );
-}
-
 export default function Dashboard() {
   const { session, logout } = useLocalAuth();
   const navigate = useNavigate();
@@ -179,6 +182,7 @@ export default function Dashboard() {
   } = useMemberStore({ realtime: true });
 
   const sidebarNavRef = useRef(null);
+  const contentRef = useRef(null);
 
   // L'onglet actif vit dans l'URL (/dashboard/<tab>) : F5 le conserve, les
   // liens sont partageables, le bouton Précédent fonctionne. setTab navigue
@@ -186,6 +190,9 @@ export default function Dashboard() {
   const { tab: tabParam } = useParams();
   const tab = ALL_TAB_KEYS.has(tabParam) ? tabParam : "overview";
   const setTab = (key) => navigate(key === "overview" ? "/dashboard" : `/dashboard/${key}`);
+
+  // Chaque onglet s'ouvre en haut de page : la zone de défilement est commune.
+  useEffect(() => { contentRef.current?.scrollTo(0, 0); }, [tab]);
 
   const [sidebarOpen,        setSidebarOpen]       = useState(false);
   const [search,             setSearch]            = useState("");
@@ -215,6 +222,8 @@ export default function Dashboard() {
   const [renewDialog,       setRenewDialog]       = useState(false);
   const [renewDate,         setRenewDate]         = useState(`${new Date().getFullYear()}-12-31`);
   const [renewLoading,      setRenewLoading]      = useState(false);
+  const memberPanelRef = useDialog(() => setMemberDetail(null), !!memberDetail);
+  const renewPanelRef  = useDialog(() => { if (!renewLoading) setRenewDialog(false); }, renewDialog);
   const [unreadCount,    setUnreadCount]    = useState(0);
   const [candCount,      setCandCount]      = useState(0);
   const [tresoWidget,    setTresoWidget]    = useState(null);
@@ -808,7 +817,7 @@ export default function Dashboard() {
             return (
               <div key={gi} className={gi > 0 ? "mt-5" : ""}>
                 {group.label && (
-                  <button onClick={() => toggleGroup(group.label)}
+                  <button onClick={() => toggleGroup(group.label)} aria-expanded={!collapsed}
                     className={`w-full group/hdr flex items-center gap-2 mb-1.5 px-2.5 py-1.5 rounded-lg bg-muted/50 border border-border/60 border-t-2 ${gbar} hover:bg-muted/70 transition-colors`}>
                     <span className={`flex-1 text-left text-[10px] font-semibold uppercase tracking-[0.12em] ${gc}`}>
                       {group.label}
@@ -821,11 +830,15 @@ export default function Dashboard() {
                     </svg>
                   </button>
                 )}
-                <div className={`space-y-0.5 ${collapsed ? "hidden" : ""}`}>
-                  {group.items.map(({ key, label, icon: Icon, badge, badgeAlert }) => {
+                <div className="space-y-0.5">
+                  {/* Groupe replié : l'onglet ouvert reste visible, pour savoir où l'on est. */}
+                  {group.items.filter(it => !collapsed || it.key === tab).map(({ key, label, icon: Icon, badge, badgeAlert }) => {
                     const active = tab === key;
                     return (
                       <button key={key} onClick={() => { setTab(key); setSidebarOpen(false); }}
+                        onMouseEnter={() => SECTION_COMPONENTS[key]?.preload?.()}
+                        onFocus={() => SECTION_COMPONENTS[key]?.preload?.()}
+                        aria-current={active ? "page" : undefined}
                         className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-all text-left relative ${
                           active
                             ? "bg-primary/15 text-primary font-semibold"
@@ -878,7 +891,7 @@ export default function Dashboard() {
         {/* Topbar */}
         <div className="flex-shrink-0 h-14 flex items-center justify-between px-4 md:px-8 bg-card border-b border-border">
           <div className="flex items-center gap-3">
-            <button className="md:hidden p-2 rounded-lg hover:bg-muted/40 text-foreground" onClick={() => setSidebarOpen(v => !v)}>
+            <button aria-label="Ouvrir le menu" aria-expanded={sidebarOpen} className="md:hidden p-2 rounded-lg hover:bg-muted/40 text-foreground" onClick={() => setSidebarOpen(v => !v)}>
               <Menu className="w-5 h-5" />
             </button>
             <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-primary/10 ring-1 ring-[#e3c46a]/30">
@@ -909,7 +922,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 md:p-8 pb-16">
+        <div ref={contentRef} className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 pb-16">
 
           {/* ── VUE D'ENSEMBLE ── */}
           {tab === "overview" && (
@@ -970,14 +983,10 @@ export default function Dashboard() {
           {/* ── EN ATTENTE ── */}
           {tab === "pending" && (
             <div className="space-y-4 max-w-2xl">
-              <h2 className="font-heading text-xl font-bold text-foreground">
-                {pendingMembers.length} demande{pendingMembers.length !== 1 ? "s" : ""} en attente
-              </h2>
+              <SectionHeader title="Demandes d'adhésion"
+                subtitle={`${pendingMembers.length} demande${pendingMembers.length !== 1 ? "s" : ""} en attente`} />
               {pendingMembers.length === 0 && (
-                <div className="text-center py-20 text-muted-foreground bg-background border border-border rounded-2xl">
-                  <UserCheck className="w-12 h-12 mx-auto mb-4 opacity-30" />
-                  <p className="font-medium">Aucune demande en attente.</p>
-                </div>
+                <EmptyState icon={UserCheck} title="Aucune demande en attente" hint="Les nouvelles demandes apparaîtront ici." />
               )}
               {pendingMembers.map(m => (
                 <motion.div key={m.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
@@ -1039,7 +1048,8 @@ export default function Dashboard() {
       {/* Modale renouvellement attestations en masse */}
       {renewDialog && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-background border border-border rounded-2xl shadow-2xl w-full max-w-sm p-6">
+          <div ref={renewPanelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Renouveler toutes les attestations"
+            className="outline-none bg-background border border-border rounded-2xl shadow-2xl w-full max-w-sm p-6">
             <div className="flex items-start gap-3 mb-5">
               <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
                 <FileText className="w-5 h-5 text-amber-400" />
@@ -1100,11 +1110,12 @@ export default function Dashboard() {
           <div className="flex-1 bg-black/40 backdrop-blur-sm" onClick={() => setMemberDetail(null)} />
           <motion.div
             initial={{ x: 400, opacity: 0 }} animate={{ x: 0, opacity: 1 }}
-            className="w-96 bg-background shadow-2xl h-full overflow-y-auto flex flex-col border-l border-border">
+            ref={memberPanelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Fiche membre"
+            className="outline-none w-96 max-w-full bg-background shadow-2xl h-full overflow-y-auto flex flex-col border-l border-border">
 
             <div className="flex items-center justify-between px-5 py-4 border-b border-border sticky top-0 bg-background z-10">
               <p className="font-heading font-bold text-foreground text-sm">Fiche membre</p>
-              <button onClick={() => setMemberDetail(null)} className="w-7 h-7 rounded-lg hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground">
+              <button aria-label="Fermer" onClick={() => setMemberDetail(null)} className="w-7 h-7 rounded-lg hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -1218,6 +1229,7 @@ export default function Dashboard() {
         </div>
       )}
 
+      <ConfirmHost />
       <ConfirmDialog
         open={!!confirmDialog}
         title={confirmDialog?.title}

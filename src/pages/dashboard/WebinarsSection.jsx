@@ -11,7 +11,9 @@ import QRCodeLib from "qrcode";
 import { useWebinars, useWebinarRegistrations, getPastAttendees } from "@/hooks/useWebinars";
 import { genererListePresentiel, genererListeEnLigne } from "@/lib/documentGenerators";
 import { supabase, uploadImage, uploadFile } from "@/lib/supabase";
-import { inp, sel, Field } from "./shared";
+import { confirmAction } from "@/lib/confirmAction";
+import { useDialog } from "@/hooks/useDialog";
+import { inp, sel, Field, SectionHeader } from "./shared";
 import RichEditor from "@/components/RichEditor";
 
 const STATUS_LABEL = { draft: "Brouillon", open: "Ouvert", closed: "Fermé", archived: "Archivé" };
@@ -191,10 +193,11 @@ function RegistrationsList({ event }) {
 
     // Confirmation systématique (emails réels), détaillée si envoi de masse
     const libelle = channel === "zoom" ? "le lien de connexion" : "le billet QR";
-    const ok = window.confirm(
+    const ok = await confirmAction(
       `Envoyer ${libelle} à ${cibles.length} participant(s) ${
         channel === "zoom" ? "en ligne" : "en présentiel"
-      } ?\n\nCette action envoie de vrais emails.`,
+      } ?`,
+      "Cette action envoie de vrais emails.", "Envoyer", "primary",
     );
     if (!ok) return;
 
@@ -316,7 +319,7 @@ function RegistrationsList({ event }) {
     const libelle = channels.length === 2
       ? "le lien de connexion et le billet QR"
       : channels[0] === "zoom" ? "le lien de connexion" : "le billet QR";
-    if (!window.confirm(`Envoyer ${libelle} à ${r.nom_complet} (${r.email}) ?`)) return false;
+    if (!await confirmAction(`Envoyer ${libelle} à ${r.nom_complet} ?`, `Un vrai email partira à ${r.email}.`, "Envoyer", "primary")) return false;
 
     setSendingOneId(r.id);
     try {
@@ -342,7 +345,7 @@ function RegistrationsList({ event }) {
 
   // Suppression définitive d'un participant (la ligne est conservée si l'opération échoue)
   async function deleteParticipant(r) {
-    const ok = window.confirm(`Supprimer ${r.nom_complet} ?\n\nCette action est irréversible.`);
+    const ok = await confirmAction(`Supprimer ${r.nom_complet} ?`, "Cette action est irréversible.");
     if (!ok) return;
     const { error } = await supabase.from("webinar_registrations").delete().eq("id", r.id);
     if (error) { toast.error("Erreur suppression : " + error.message); return; }
@@ -757,6 +760,7 @@ function ParticipantRow({ r, hasPresentiel, hasOnline, onSave, onDelete, onMarkA
 // ── Aperçu du billet QR (rendu proche de l'email réellement envoyé) ──────────
 
 function BilletPreview({ event, r, sending, onClose, onSend }) {
+  const panelRef = useDialog(onClose);
   // Même encodage que l'Edge Function webinaire-billet
   const qrData = `MBP-WEBINAIRE|${event.id}|${r.id}|${r.nom_complet}|${r.email}|presentiel`;
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(qrData)}`;
@@ -770,7 +774,8 @@ function BilletPreview({ event, r, sending, onClose, onSend }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Aperçu du billet"
+        className="outline-none bg-card border border-border rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
 
         {/* En-tête modale */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
@@ -1259,6 +1264,7 @@ function EventForm({ initial = EMPTY_EVENT, onSave, onCancel, saving }) {
 // Function event-invitation. Le serveur trace l'envoi dans event_invitations.
 
 function InvitationModal({ event, onClose }) {
+  const panelRef = useDialog(onClose);
   const [loading, setLoading]   = useState(true);
   const [people, setPeople]     = useState([]);          // [{ email, nom_complet, telephone, registration_id }]
   const [selected, setSelected] = useState(new Set());   // emails cochés
@@ -1297,8 +1303,9 @@ function InvitationModal({ event, onClose }) {
       .map(p => ({ email: p.email, name: p.nom_complet, registration_id: p.registration_id }));
     if (!recipients.length) { toast.error("Sélectionnez au moins un destinataire."); return; }
 
-    const ok = window.confirm(
-      `Envoyer une invitation à ${recipients.length} ancien(s) participant(s) ?\n\nCette action envoie de vrais emails.`,
+    const ok = await confirmAction(
+      `Envoyer une invitation à ${recipients.length} ancien(s) participant(s) ?`,
+      "Cette action envoie de vrais emails.", "Envoyer", "primary",
     );
     if (!ok) return;
 
@@ -1329,7 +1336,8 @@ function InvitationModal({ event, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="bg-card border border-border rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Inviter d'anciens participants"
+        className="outline-none bg-card border border-border rounded-2xl shadow-2xl w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
 
         {/* En-tête */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-border">
@@ -1421,6 +1429,7 @@ export default function WebinarsSection() {
   const [expanded, setExpanded]         = useState(null); // event id — panel inscriptions
   const [registrationCounts, setRegistrationCounts] = useState({});
   const [qrModal, setQrModal]           = useState(null); // { event, dataUrl }
+  const qrPanelRef = useDialog(() => setQrModal(null), !!qrModal);
   const [cloningId, setCloningId]       = useState(null);
   const [inviteEvent, setInviteEvent]   = useState(null); // événement dont on invite les anciens participants
 
@@ -1494,6 +1503,12 @@ export default function WebinarsSection() {
 
     if (!inscrits?.length) { toast("Aucun inscrit à relancer."); return; }
 
+    const ok = await confirmAction(
+      `Envoyer le rappel à ${inscrits.length} inscrit(s) ?`,
+      `« ${event.title} »\n\nCette action envoie de vrais emails.`, "Envoyer", "primary",
+    );
+    if (!ok) return;
+
     try {
       const resp = await fetch("/api/send-email", {
         method: "POST",
@@ -1518,14 +1533,8 @@ export default function WebinarsSection() {
     <div className="space-y-5">
 
       {/* En-tête */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <h2 className="font-heading text-lg font-bold text-foreground">Webinaires &amp; Rencontres</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Gérez les événements en ligne et les inscriptions
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+      <SectionHeader title="Webinaires & Rencontres"
+        subtitle="Gérez les événements en ligne et les inscriptions">
           <button onClick={() => setShowArchived(v => !v)}
             title={showArchived ? "Masquer les événements archivés" : "Afficher les événements archivés"}
             className={`h-9 px-3 rounded-xl border text-sm transition-colors flex items-center gap-1.5 ${
@@ -1535,7 +1544,7 @@ export default function WebinarsSection() {
             }`}>
             <Archive className="w-3.5 h-3.5" /> {showArchived ? "Archivés affichés" : "Archivés"}
           </button>
-          <button onClick={reload}
+          <button onClick={reload} aria-label="Actualiser" title="Actualiser"
             className="h-9 px-3 rounded-xl border border-border text-sm text-muted-foreground hover:bg-muted transition-colors flex items-center gap-1.5">
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
@@ -1545,8 +1554,7 @@ export default function WebinarsSection() {
           >
             <Plus className="w-3.5 h-3.5" /> Créer un webinaire
           </button>
-        </div>
-      </div>
+      </SectionHeader>
 
       {/* Formulaire création */}
       <AnimatePresence>
@@ -1793,7 +1801,8 @@ export default function WebinarsSection() {
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.92, opacity: 0 }}
               onClick={e => e.stopPropagation()}
-              className="bg-card rounded-2xl border border-border shadow-2xl p-6 w-full max-w-sm text-center"
+              ref={qrPanelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label="QR code du formulaire d'inscription"
+              className="outline-none bg-card rounded-2xl border border-border shadow-2xl p-6 w-full max-w-sm text-center"
             >
               <div className="flex items-center justify-between mb-4">
                 <p className="font-semibold text-sm text-foreground">QR code — Formulaire d'inscription</p>

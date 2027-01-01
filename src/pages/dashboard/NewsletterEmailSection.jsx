@@ -355,10 +355,10 @@ export default function NewsletterEmailSection() {
       </div>
 
       {/* Onglets */}
-      <div className="flex gap-1 bg-muted/40 p-1 rounded-xl w-fit">
+      <div className="flex gap-1 bg-muted/40 p-1 rounded-xl w-fit max-w-full overflow-x-auto">
         {TABS.map(({ key, label, Icon }) => (
           <button key={key} onClick={() => setActiveTab(key)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-all ${
               activeTab === key
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"

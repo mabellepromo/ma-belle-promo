@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 import { projets as projetsStatic } from "@/data/projets";
 import { slugify } from "@/lib/localStore";
 
@@ -58,7 +59,7 @@ export function useProjets() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer ce projet définitivement ?")) return;
+    if (!await confirmAction("Supprimer ce projet définitivement ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("projets").delete().eq("id", id);

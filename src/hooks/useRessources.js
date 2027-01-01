@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 import { ressources as ressourcesStatic } from "@/data/ressources";
 
 export function useRessources() {
@@ -55,7 +56,7 @@ export function useRessources() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer cette ressource définitivement ?")) return;
+    if (!await confirmAction("Supprimer cette ressource définitivement ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("ressources").delete().eq("id", String(id));

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 
 /**
  * Registre de suivi des signatures (mode manuel — DocuSeal Cloud gratuit).
@@ -51,7 +52,7 @@ export function useSignatures() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer ce suivi de signature ?")) return;
+    if (!await confirmAction("Supprimer ce suivi de signature ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("signatures").delete().eq("id", id);

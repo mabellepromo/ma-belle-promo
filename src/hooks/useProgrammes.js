@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 import { programmes as programmesStatic } from "@/data/programmes";
 
 export function useProgrammes() {
@@ -55,7 +56,7 @@ export function useProgrammes() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer ce programme définitivement ?")) return;
+    if (!await confirmAction("Supprimer ce programme définitivement ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("programmes").delete().eq("id", String(id));

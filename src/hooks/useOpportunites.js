@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 
 /**
  * Gestion des opportunités côté dashboard (bureau/admin) : CRUD + modération.
@@ -49,7 +50,7 @@ export function useOpportunites() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer cette opportunité ?")) return;
+    if (!await confirmAction("Supprimer cette opportunité ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("opportunites").delete().eq("id", id);

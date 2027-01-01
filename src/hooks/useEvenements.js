@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 import { evenements as evenementsStatic } from "@/data/evenements";
 
 export function useEvenements() {
@@ -55,7 +56,7 @@ export function useEvenements() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer cet événement définitivement ?")) return;
+    if (!await confirmAction("Supprimer cet événement définitivement ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("evenements").delete().eq("id", String(id));

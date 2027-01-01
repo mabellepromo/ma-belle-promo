@@ -13,12 +13,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import {
   Ban, Check, ClipboardCheck, Copy, FileText, History, Mail, MessageCircle, Printer,
-  RefreshCw, Scale, Send, Settings, TestTube, UserCheck, Users, X,
+  RefreshCw, Scale, Send, Settings, TestTube, UserCheck, Users,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { useLocalAuth } from "../../lib/LocalAuth";
 import ConfirmDialog from "../../components/ConfirmDialog";
-import { EmptyState, SectionHeader, SectionLoader, inp } from "./shared.jsx";
+import { Btn, EmptyState, IconBtn, Modal, SectionHeader, SectionLoader, inp } from "./shared.jsx";
 import { openDoc } from "../../lib/documentGenerators";
 import {
   ATTENDANCE_LABELS, PROXY_STATE_LABELS, PROXY_STATUS_LABELS, USAGE_LABELS,
@@ -185,45 +185,6 @@ function Stat({ label, value, hint }) {
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="text-2xl font-bold text-foreground mt-1">{value}</p>
       {hint && <p className="text-[11px] text-muted-foreground mt-0.5">{hint}</p>}
-    </div>
-  );
-}
-
-function Btn({ children, onClick, disabled, tone = "default", title, icon: Icon, type = "button" }) {
-  const tones = {
-    default: "border border-border bg-background hover:bg-muted text-foreground",
-    primary: "bg-primary text-primary-foreground hover:opacity-90",
-    danger: "border border-red-300 text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30",
-  };
-  return (
-    <button type={type} onClick={onClick} disabled={disabled} title={title}
-      className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 ${tones[tone]}`}>
-      {Icon && <Icon className="w-4 h-4" />}
-      {children}
-    </button>
-  );
-}
-
-function IconBtn({ icon: Icon, label, onClick, tone = "default", disabled }) {
-  return (
-    <button type="button" onClick={onClick} aria-label={label} title={label} disabled={disabled}
-      className={`p-1.5 rounded-md hover:bg-muted disabled:opacity-40 ${tone === "danger" ? "text-red-600" : "text-muted-foreground hover:text-foreground"}`}>
-      <Icon className="w-4 h-4" />
-    </button>
-  );
-}
-
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-background border border-border rounded-2xl shadow-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold text-foreground">{title}</h3>
-          <IconBtn icon={X} label="Fermer" onClick={onClose} />
-        </div>
-        {children}
-      </div>
     </div>
   );
 }

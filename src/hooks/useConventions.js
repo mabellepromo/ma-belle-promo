@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 
 /**
  * CRUD des conventions / partenariats (suivi des échéances de renouvellement).
@@ -49,7 +50,7 @@ export function useConventions() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer cette convention ?")) return;
+    if (!await confirmAction("Supprimer cette convention ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("conventions").delete().eq("id", id);

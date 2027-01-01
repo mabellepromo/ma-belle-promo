@@ -1,6 +1,9 @@
 // Petits composants et appel RPC partagés par l'espace « Assemblée ».
-import { X } from "lucide-react";
 import { supabase } from "../../../lib/supabase";
+import { Btn, IconBtn, Modal } from "../shared.jsx";
+
+// Réexportés : les panneaux « Assemblée » les importent depuis ce fichier.
+export { Btn, IconBtn, Modal };
 
 // Messages lisibles pour les erreurs levées par la base
 const SERVER_ERRORS = {
@@ -112,45 +115,6 @@ export async function must(query) {
   const { data, error } = await query;
   if (error) throw new Error(readableError(error));
   return data;
-}
-
-export function Btn({ children, onClick, disabled, tone = "default", title, icon: Icon, type = "button", small }) {
-  const tones = {
-    default: "border border-border bg-background hover:bg-muted text-foreground",
-    primary: "bg-primary text-primary-foreground hover:opacity-90",
-    danger: "border border-red-300 text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30",
-  };
-  return (
-    <button type={type} onClick={onClick} disabled={disabled} title={title}
-      className={`inline-flex items-center gap-1.5 ${small ? "h-8 px-2.5 text-xs" : "h-9 px-3 text-sm"} rounded-lg font-medium transition-colors disabled:opacity-50 ${tones[tone]}`}>
-      {Icon && <Icon className="w-4 h-4" aria-hidden="true" />}
-      {children}
-    </button>
-  );
-}
-
-export function IconBtn({ icon: Icon, label, onClick, tone = "default", disabled }) {
-  return (
-    <button type="button" onClick={onClick} aria-label={label} title={label} disabled={disabled}
-      className={`p-1.5 rounded-md hover:bg-muted disabled:opacity-40 ${tone === "danger" ? "text-red-600" : "text-muted-foreground hover:text-foreground"}`}>
-      <Icon className="w-4 h-4" aria-hidden="true" />
-    </button>
-  );
-}
-
-export function Modal({ title, onClose, children, wide }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className={`relative bg-background border border-border rounded-2xl shadow-2xl w-full ${wide ? "max-w-4xl" : "max-w-2xl"} max-h-[90vh] overflow-y-auto p-6`}>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold text-foreground">{title}</h3>
-          <IconBtn icon={X} label="Fermer" onClick={onClose} />
-        </div>
-        {children}
-      </div>
-    </div>
-  );
 }
 
 export function LabeledField({ label, hint, children }) {

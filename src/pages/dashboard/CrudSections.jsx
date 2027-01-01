@@ -1,6 +1,7 @@
 ﻿import { useState, useMemo, lazy, Suspense, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { supabase, uploadImage, uploadVideo } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 
 const RichEditor = lazy(() => import("../../components/RichEditor.jsx"));
 import { useArticles, formatDateFr } from "../../hooks/useArticles";
@@ -21,7 +22,7 @@ import { Globe, BookOpen, Images, Link2, Edit2, Trash2, Plus, Eye, EyeOff, Users
 import {
   inp, ta, sel,
   Field, ImgField, GalerieField, VideoField, FileField,
-  SectionLoader, CrudHeader, FormPanel, ItemRow, EmptyState,
+  SectionLoader, SectionHeader, CrudHeader, FormPanel, ItemRow, EmptyState,
 } from "./shared.jsx";
 
 /* ─── Articles ─── */
@@ -61,7 +62,7 @@ export function ArticlesSection() {
   }
 
   async function handleSeed() {
-    if (!confirm(`Importer les ${articlesStatic.length} articles statiques ? Les articles existants seront mis à jour.`)) return;
+    if (!await confirmAction(`Importer les ${articlesStatic.length} articles statiques ?`, "Les articles existants seront mis à jour.", "Importer", "primary")) return;
     setSeeding(true);
     await seedFromStatic();
     setSeeding(false);
@@ -82,25 +83,8 @@ export function ArticlesSection() {
 
   return (
     <div>
-      {/* En-tête */}
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h2 className="font-heading text-xl font-bold text-foreground">Articles & Actualités</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">{items.length} article{items.length !== 1 ? "s" : ""}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          {!isSeeded && (
-            <button onClick={handleSeed} disabled={seeding}
-              className="flex items-center gap-1.5 px-3 py-2 bg-amber-500/15 border border-amber-500/25 text-amber-400 text-xs font-semibold rounded-xl hover:bg-amber-100 transition-colors disabled:opacity-60">
-              {seeding ? <><div className="w-3 h-3 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" /> Migration…</> : <>☁️ Migrer les données initiales</>}
-            </button>
-          )}
-          <button onClick={() => setForm({ ...emptyArticle })}
-            className="flex items-center gap-2 px-5 py-2.5 bg-primary text-primary-foreground text-sm font-semibold rounded-xl hover:opacity-90 transition-all shadow-sm hover:shadow-md hover:-translate-y-0.5">
-            <Plus className="w-4 h-4" /> Ajouter
-          </button>
-        </div>
-      </div>
+      <CrudHeader title="Articles & Actualités" count={items.length} onAdd={() => setForm({ ...emptyArticle })}
+        seedBtn={!isSeeded && { loading: seeding, onClick: handleSeed }} />
 
       {/* Filtres statut */}
       <div className="flex gap-1.5 mb-5">
@@ -357,7 +341,7 @@ export function EvenementsSection() {
   }
 
   async function handleSeed() {
-    if (!confirm("Importer les événements statiques dans Supabase ?")) return;
+    if (!await confirmAction("Importer les événements statiques dans Supabase ?", "", "Importer", "primary")) return;
     setSeeding(true);
     await seedFromStatic();
     setSeeding(false);
@@ -512,7 +496,7 @@ export function ProjetsSection() {
   }
 
   async function handleSeed() {
-    if (!confirm("Importer les projets statiques dans Supabase ?")) return;
+    if (!await confirmAction("Importer les projets statiques dans Supabase ?", "", "Importer", "primary")) return;
     setSeeding(true);
     await seedFromStatic();
     setSeeding(false);
@@ -581,7 +565,7 @@ export function ProgrammesSection() {
   }
 
   async function handleSeed() {
-    if (!confirm("Importer les programmes statiques dans Supabase ?")) return;
+    if (!await confirmAction("Importer les programmes statiques dans Supabase ?", "", "Importer", "primary")) return;
     setSeeding(true); await seedFromStatic(); setSeeding(false);
   }
 
@@ -628,7 +612,7 @@ export function EquipeSection() {
   }
 
   async function handleSeed() {
-    if (!confirm("Importer les membres du bureau dans Supabase ?")) return;
+    if (!await confirmAction("Importer les membres du bureau dans Supabase ?", "", "Importer", "primary")) return;
     setSeeding(true);
     await seedFromStatic();
     setSeeding(false);
@@ -733,7 +717,7 @@ export function CommuniquesSection() {
   }
 
   async function handleSeed() {
-    if (!confirm("Importer les communiqués statiques dans Supabase ?")) return;
+    if (!await confirmAction("Importer les communiqués statiques dans Supabase ?", "", "Importer", "primary")) return;
     setSeeding(true); await seedFromStatic(); setSeeding(false);
   }
 
@@ -794,9 +778,8 @@ export function MediathequeSection() {
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="font-heading text-xl font-bold text-foreground">Médiathèque</h2>
-        <div className="flex gap-2">
+      <SectionHeader title="Médiathèque"
+        subtitle={`${videos.length} vidéo${videos.length !== 1 ? "s" : ""} · ${photos.length} photo${photos.length !== 1 ? "s" : ""}`}>
           {["videos", "photos"].map(s => (
             <button key={s} onClick={() => { setSub(s); setForm(null); }}
               className={`px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${sub === s ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>
@@ -804,13 +787,13 @@ export function MediathequeSection() {
             </button>
           ))}
           {sub === "videos" && !seededV && (
-            <button onClick={async () => { if (confirm("Migrer les vidéos statiques ?")) { await seedV(); } }}
+            <button onClick={async () => { if (await confirmAction("Migrer les vidéos statiques ?", "", "Migrer", "primary")) { await seedV(); } }}
               className="px-3 py-1.5 bg-amber-500/15 border border-amber-500/25 text-amber-400 text-xs font-semibold rounded-lg hover:bg-amber-100 transition-colors">
               ☁️ Migrer
             </button>
           )}
           {sub === "photos" && !seededP && (
-            <button onClick={async () => { if (confirm("Migrer les photos statiques ?")) { await seedP(); } }}
+            <button onClick={async () => { if (await confirmAction("Migrer les photos statiques ?", "", "Migrer", "primary")) { await seedP(); } }}
               className="px-3 py-1.5 bg-amber-500/15 border border-amber-500/25 text-amber-400 text-xs font-semibold rounded-lg hover:bg-amber-100 transition-colors">
               ☁️ Migrer
             </button>
@@ -819,8 +802,7 @@ export function MediathequeSection() {
             className="flex items-center gap-1.5 px-3 py-1.5 bg-primary text-primary-foreground text-sm font-semibold rounded-lg hover:opacity-90">
             <Plus className="w-3.5 h-3.5" /> Ajouter
           </button>
-        </div>
-      </div>
+      </SectionHeader>
 
       {sub === "videos" && (
         <>
@@ -863,9 +845,9 @@ export function MediathequeSection() {
             {photos.map(p => (
               <div key={p.id} className="relative group rounded-xl overflow-hidden bg-muted aspect-video">
                 <img src={p.src} alt={p.alt} className="w-full h-full object-cover" />
-                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                  <button onClick={() => setForm({ ...p, _editing: p.id })} className="w-8 h-8 bg-card/20 rounded-lg flex items-center justify-center text-white hover:bg-card/40"><Edit2 className="w-4 h-4" /></button>
-                  <button onClick={() => removeP(p.id)} className="w-8 h-8 bg-red-500/70 rounded-lg flex items-center justify-center text-white hover:bg-red-500"><Trash2 className="w-4 h-4" /></button>
+                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:bg-black/20 transition-opacity flex items-center justify-center gap-2">
+                  <button aria-label="Modifier la photo" onClick={() => setForm({ ...p, _editing: p.id })} className="w-8 h-8 bg-card/20 rounded-lg flex items-center justify-center text-white hover:bg-card/40"><Edit2 className="w-4 h-4" /></button>
+                  <button aria-label="Supprimer la photo" onClick={() => removeP(p.id)} className="w-8 h-8 bg-red-500/70 rounded-lg flex items-center justify-center text-white hover:bg-red-500"><Trash2 className="w-4 h-4" /></button>
                 </div>
                 {p.alt && <p className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs px-2 py-1 truncate">{p.alt}</p>}
               </div>
@@ -896,7 +878,7 @@ export function DocumentsSection() {
   }
 
   async function handleSeed() {
-    if (!confirm("Importer les documents statiques dans Supabase ?")) return;
+    if (!await confirmAction("Importer les documents statiques dans Supabase ?", "", "Importer", "primary")) return;
     setSeeding(true); await seedFromStatic(); setSeeding(false);
   }
 
@@ -974,7 +956,7 @@ export function RessourcesSection() {
   }
 
   async function handleSeed() {
-    if (!confirm("Importer les ressources statiques dans Supabase ?")) return;
+    if (!await confirmAction("Importer les ressources statiques dans Supabase ?", "", "Importer", "primary")) return;
     setSeeding(true); await seedFromStatic(); setSeeding(false);
   }
 
@@ -1040,7 +1022,7 @@ export function GaleriesSection() {
   }
 
   async function handleSeed() {
-    if (!confirm("Importer les galeries statiques dans Supabase ?")) return;
+    if (!await confirmAction("Importer les galeries statiques dans Supabase ?", "", "Importer", "primary")) return;
     setSeeding(true); await seedFromStatic(); setSeeding(false);
   }
 

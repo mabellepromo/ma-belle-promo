@@ -2,6 +2,7 @@
 import { toast } from "sonner";
 import { uploadImage, uploadVideo, uploadFile } from "../../lib/supabase";
 import { motion } from "framer-motion";
+import { useDialog } from "../../hooks/useDialog";
 import { X, Plus, Save, Upload, Edit2, Trash2, Eye, FileText } from "lucide-react";
 
 /* ─── Constantes de style ─── */
@@ -261,7 +262,7 @@ export function VideoField({ videos = [], onChange }) {
 
 export function SectionLoader() {
   return (
-    <div className="flex items-center justify-center py-16 text-muted-foreground gap-2 text-sm">
+    <div role="status" className="flex items-center justify-center py-16 text-muted-foreground gap-2 text-sm">
       <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       Chargement…
     </div>
@@ -278,8 +279,8 @@ export function GoldRule({ className = "" }) {
 
 export function CrudHeader({ title, count, onAdd, seedBtn = null }) {
   return (
-    <div className="flex items-center justify-between mb-6">
-      <div>
+    <div className="flex items-end justify-between flex-wrap gap-3 mb-6">
+      <div className="min-w-0">
         <h2 className="font-heading text-2xl font-bold text-foreground leading-tight">{title}</h2>
         <GoldRule className="mt-1" />
         <p className="text-xs text-muted-foreground mt-1.5">
@@ -346,13 +347,56 @@ export function FormPanel({ title, onClose, onSave, children }) {
  */
 export function SectionHeader({ title, subtitle, children }) {
   return (
-    <div className="flex items-end justify-between gap-4 mb-6">
+    <div className="flex items-end justify-between flex-wrap gap-3 mb-6">
       <div className="min-w-0">
         <h2 className="font-heading text-2xl font-bold text-foreground leading-tight">{title}</h2>
         <GoldRule className="mt-1" />
         {subtitle && <p className="text-xs text-muted-foreground mt-1.5">{subtitle}</p>}
       </div>
-      {children && <div className="flex items-center gap-2 flex-shrink-0">{children}</div>}
+      {children && <div className="flex items-center gap-2 flex-wrap">{children}</div>}
+    </div>
+  );
+}
+
+/* ─── Boutons et fenêtre communs ─── */
+export function Btn({ children, onClick, disabled, tone = "default", title, icon: Icon, type = "button", small }) {
+  const tones = {
+    default: "border border-border bg-background hover:bg-muted text-foreground",
+    primary: "bg-primary text-primary-foreground hover:opacity-90",
+    danger: "border border-red-300 text-red-700 dark:border-red-500/40 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30",
+  };
+  return (
+    <button type={type} onClick={onClick} disabled={disabled} title={title}
+      className={`inline-flex items-center gap-1.5 ${small ? "h-8 px-2.5 text-xs" : "h-9 px-3 text-sm"} rounded-lg font-medium transition-colors disabled:opacity-50 ${tones[tone]}`}>
+      {Icon && <Icon className="w-4 h-4" aria-hidden="true" />}
+      {children}
+    </button>
+  );
+}
+
+export function IconBtn({ icon: Icon, label, onClick, tone = "default", disabled }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} title={label} disabled={disabled}
+      className={`p-1.5 rounded-md hover:bg-muted disabled:opacity-40 ${tone === "danger" ? "text-red-600 dark:text-red-400" : "text-muted-foreground hover:text-foreground"}`}>
+      <Icon className="w-4 h-4" aria-hidden="true" />
+    </button>
+  );
+}
+
+// Fenêtre modale unique : Échap, clic à l'extérieur, focus géré par useDialog.
+export function Modal({ title, onClose, children, wide }) {
+  const panelRef = useDialog(onClose);
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title}
+        className={`relative bg-background border border-border rounded-2xl shadow-2xl w-full ${wide ? "max-w-4xl" : "max-w-2xl"} max-h-[90vh] overflow-y-auto p-6 outline-none`}>
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <h3 className="font-heading font-bold text-foreground">{title}</h3>
+          <IconBtn icon={X} label="Fermer" onClick={onClose} />
+        </div>
+        {children}
+      </div>
     </div>
   );
 }

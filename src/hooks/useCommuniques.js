@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { confirmAction } from "@/lib/confirmAction";
 import { communiques as communiquesStatic } from "@/data/communiques";
 
 export function useCommuniques() {
@@ -55,7 +56,7 @@ export function useCommuniques() {
   }
 
   async function remove(id) {
-    if (!confirm("Supprimer ce communiqué définitivement ?")) return;
+    if (!await confirmAction("Supprimer ce communiqué définitivement ?", "Cette action est irréversible.")) return;
     setSaving(true);
     try {
       const { error } = await supabase.from("communiques").delete().eq("id", String(id));

@@ -10,7 +10,8 @@ import {
 import {
   useProcedures, usePassationModeles, usePassations,
 } from "../../hooks/useMemoire";
-import { FormPanel, Field, SectionLoader, inp, ta, sel } from "./shared.jsx";
+import { FormPanel, Field, Modal, SectionLoader, inp, ta, sel } from "./shared.jsx";
+import { confirmAction } from "../../lib/confirmAction";
 import RichEditor from "../../components/RichEditor";
 import { genererPVPassation } from "../../lib/documentGenerators";
 
@@ -315,7 +316,7 @@ function PassationTab({ members, session }) {
     return mutateTaches(pa, idx, { notes: val });
   }
   async function removeTache(pa, idx) {
-    if (!confirm("Retirer cet élément de la passation ?")) return;
+    if (!await confirmAction("Retirer cet élément de la passation ?", "", "Retirer")) return;
     const taches = (pa.taches || []).filter((_, i) => i !== idx);
     await passations.update(pa.id, { taches });
   }
@@ -350,7 +351,7 @@ function PassationTab({ members, session }) {
     const titre = `PV de passation — ${pa.titre}`;
     const { data: existing } = await supabase
       .from("signatures").select("id").eq("document_titre", titre).limit(1);
-    if (existing?.length && !confirm("Un suivi de signature existe déjà pour ce PV. En créer un nouveau ?")) return;
+    if (existing?.length && !await confirmAction("Créer un nouveau suivi ?", "Un suivi de signature existe déjà pour ce PV.", "Créer", "primary")) return;
     const signataires = [
       { name: pa.bureau_sortant ? `Président(e) sortant(e) — ${pa.bureau_sortant}` : "Président(e) sortant(e)", email: "" },
       { name: pa.bureau_entrant ? `Président(e) entrant(e) — ${pa.bureau_entrant}` : "Président(e) entrant(e)", email: "" },
@@ -753,22 +754,6 @@ function SignPVModal({ passation, onClose }) {
         </button>
       </div>
     </Modal>
-  );
-}
-
-/* ── Petit modal réutilisable ── */
-function Modal({ title, onClose, children }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
-      <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }}
-        className="bg-card border border-border rounded-2xl max-w-2xl w-full max-h-[80vh] overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between p-5 border-b border-border sticky top-0 bg-card">
-          <h3 className="font-heading font-bold text-foreground">{title}</h3>
-          <button onClick={onClose} className="w-8 h-8 rounded-lg hover:bg-muted flex items-center justify-center"><X className="w-4 h-4" /></button>
-        </div>
-        <div className="p-5">{children}</div>
-      </motion.div>
-    </div>
   );
 }
 
